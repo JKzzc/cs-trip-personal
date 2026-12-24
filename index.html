@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" id="csmeta" content="dark">
 <link rel="icon" href="data:,">
 <title>個人出差紀錄</title>
+<script>/* 先套用存好的配色，避免開頁閃一下預設色 */
+try{var __t=JSON.parse(localStorage.getItem('personal-trip-v1')||'null'),__th=__t&&__t.settings&&__t.settings.theme;
+if(['walnut','light','slate','green'].indexOf(__th)>=0){document.documentElement.dataset.theme=__th;
+if(__th==='light')document.getElementById('csmeta').content='light'}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +24,40 @@
 --ora:#d29a3c;--orasoft:#5e4125;--oink:#261708;--softink:#f7e5c4;
 --card:#3a2a1b;--danger:#ffa08d;
 /* 台積電＝黃銅金，非台積電＝鼠尾草綠；soft 是預定（未來）用的淡色版 */
---oth:#8fae7e;--othsoft:#43543a;--othink:#17230f;--othsoftink:#e2efdb}
+--oth:#8fae7e;--othsoft:#43543a;--othink:#17230f;--othsoftink:#e2efdb;
+--topa:#4c3620;--topc:#342414;--grain:rgba(255,222,170,.035)}
+/* 個人化配色：深胡桃木（預設，上面的 :root）／淺木米色／深藍灰／墨綠 */
+html[data-theme=light]{color-scheme:light;
+--bg:#f1e6d2;--sea:#e2d0b4;--ink:#33241a;--mute:#7a5f45;--line:#c9ad86;--brown:#9a5f1f;
+--ora:#a8641a;--orasoft:#ecd3a8;--oink:#fff8ec;--softink:#5a3d1e;--card:#fbf3e3;--danger:#b23a2a;
+--oth:#55763f;--othsoft:#d3e2c4;--othink:#fff;--othsoftink:#2f4426;
+--topa:#e9d8ba;--topc:#dcc7a2;--grain:rgba(120,80,30,.05)}
+html[data-theme=slate]{color-scheme:dark;
+--bg:#1c242e;--sea:#2a3542;--ink:#e6edf5;--mute:#9fb0c3;--line:#435468;--brown:#93c5e8;
+--ora:#6aa9d8;--orasoft:#33506e;--oink:#0e1a26;--softink:#d6e8f8;--card:#263140;--danger:#ff9d8d;
+--oth:#7fb08a;--othsoft:#38503f;--othink:#102016;--othsoftink:#dff0e2;
+--topa:#33455a;--topc:#1a232f;--grain:rgba(180,210,240,.04)}
+html[data-theme=green]{color-scheme:dark;
+--bg:#16241d;--sea:#22382c;--ink:#eaf2e4;--mute:#a9bfa5;--line:#3d5a48;--brown:#d9b36c;
+--ora:#d2a94e;--orasoft:#4a4022;--oink:#241a05;--softink:#f3e5bb;--card:#1f3328;--danger:#ffa08d;
+--oth:#8fc1b0;--othsoft:#2f4f45;--othink:#0f201a;--othsoftink:#dcf0e8;
+--topa:#2c4a38;--topc:#14231b;--grain:rgba(220,240,200,.04)}
+/* 切換配色時漸進過渡（reduced-motion 時下面的規則會關掉） */
+body,.panel,.top,button,input,select,textarea,.tag,.c,.d,.wt div,.mbox,.favchip{
+transition:background-color .45s ease,color .35s ease,border-color .45s ease}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
+.theme{min-height:66px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;padding:10px 12px;text-align:left}
+.theme .sw{display:flex;gap:5px}
+.theme .sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(128,128,128,.5)}
+.theme[aria-pressed=true]{border-color:var(--ora);outline:3px solid var(--ora);outline-offset:2px}
+@media(max-width:600px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips:empty{display:none}
+.chip{min-height:38px;padding:0 14px;border-radius:99px;font-size:14px}
+.favchip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:99px;padding:3px 5px 3px 13px;font-size:14px;background:var(--bg)}
+.favchip button{min-height:30px;width:30px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--danger);font-size:15px;line-height:1}
+.favrow{display:flex;gap:8px}.favrow input{flex:1}.favrow button{flex:none}
+.sv .plabel{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Overpass","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
 padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -60,7 +97,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .kpi{animation:rise .5s ease both}.kpi:nth-child(2){animation-delay:.06s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.18s}
   .mo{animation:fadein .5s ease both}
   .d.t,.d.f{transition:transform .15s}.d.t:hover,.d.f:hover{transform:scale(1.15)}
-  button{transition:transform .12s,background .15s}button:active{transform:scale(.97)}
+  button{transition:transform .12s,background-color .45s ease,color .35s ease,border-color .45s ease}button:active{transform:scale(.97)}
   .bar .fl{transition:width .6s ease}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -70,7 +107,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <body>
 <div id="mv">
 <style>
-.top{background:repeating-linear-gradient(93deg,rgba(255,222,170,.035) 0 2px,transparent 2px 26px),linear-gradient(165deg,#4c3620,var(--sea) 58%,#342414)}
+.top{background:repeating-linear-gradient(93deg,var(--grain) 0 2px,transparent 2px 26px),linear-gradient(165deg,var(--topa),var(--sea) 58%,var(--topc))}
 .hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
@@ -98,7 +135,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 </style>
 <header class="band top"><div class="wrap">
   <div class="hd">
-    <div class="ttl"><h1>個人出差紀錄</h1><nav class="tabs" aria-label="頁面"><button type="button" id="tov" data-v="ov">總覽</button><button type="button" id="tlv" data-v="list">出差明細</button><button type="button" id="tsv" data-v="set">設定</button></nav></div>
+    <div class="ttl"><h1 id="apptitle">個人出差紀錄</h1><nav class="tabs" aria-label="頁面"><button type="button" id="tov" data-v="ov">總覽</button><button type="button" id="tlv" data-v="list">出差明細</button><button type="button" id="tsv" data-v="set">設定</button></nav></div>
     <div class="ctl">
       <button type="button" class="pri sm" id="add">＋ 新增出差</button>
       <div class="seg" role="group" aria-label="顯示方式"><button type="button" id="my">年</button><button type="button" id="mm">月</button></div>
@@ -173,7 +210,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div class="panel welcome" id="welcome">
     <h2 style="margin-bottom:4px">第一次使用</h2>
     <ol>
-      <li>到「設定」填家裡／公司地址（查距離、算里程會用到）。</li>
+      <li>到「設定」填家裡／公司地址（查距離、算里程會用到），也可以在「個人化」設定名字、配色和常用地點。</li>
       <li>按「＋ 新增出差」，填日期、地點、上下班時間；開自己的車就勾起來填公里數。</li>
       <li>紀錄存在這台裝置的瀏覽器。想手機跟電腦同步，到「設定 → 同步」照步驟建自己的 Google 試算表後端；沒開同步的話，換手機或清瀏覽器資料前先到「設定」匯出備份。</li>
     </ol>
@@ -247,6 +284,28 @@ td:last-child{white-space:nowrap}
 </style>
 <section class="band" id="sv" hidden><div class="wrap sv">
   <h2>設定</h2>
+<div class="panel" style="margin-bottom:22px">
+    <h3 style="margin:0;font-size:18px">個人化</h3>
+    <span class="plabel">配色主題</span>
+    <div class="themes" id="themes" role="group" aria-label="配色主題">
+      <button type="button" class="theme" data-theme="walnut"><span class="sw"><i style="background:#2c1e12"></i><i style="background:#d29a3c"></i><i style="background:#f4e8d2"></i></span>深胡桃木</button>
+      <button type="button" class="theme" data-theme="light"><span class="sw"><i style="background:#f1e6d2"></i><i style="background:#a8641a"></i><i style="background:#33241a"></i></span>淺木米色</button>
+      <button type="button" class="theme" data-theme="slate"><span class="sw"><i style="background:#1c242e"></i><i style="background:#6aa9d8"></i><i style="background:#e6edf5"></i></span>深藍灰</button>
+      <button type="button" class="theme" data-theme="green"><span class="sw"><i style="background:#16241d"></i><i style="background:#d2a94e"></i><i style="background:#eaf2e4"></i></span>墨綠</button>
+    </div>
+    <label for="pname">顯示名字</label><input id="pname" maxlength="12" placeholder="例如 小明（標題會變成「小明的出差紀錄」）">
+    <div class="two">
+      <div><label for="pwin">預設出動時間</label><input id="pwin" inputmode="numeric" maxlength="5" placeholder="08:30"></div>
+      <div><label for="pwout">預設結束時間</label><input id="pwout" inputmode="numeric" maxlength="5" placeholder="17:30"></div>
+    </div>
+    <p class="hint">新增出差沒填時間時自動帶入，加班也照這個時間算（結束後 30 分鐘晚餐不算加班）。打 0830 會自動變 08:30。</p>
+    <label for="pfav">常用地點</label>
+    <div class="favrow"><input id="pfav" placeholder="例如 台積電F15P7"><button type="button" class="sm" id="pfavadd">加入</button></div>
+    <div class="chips" id="pfavchips"></div>
+    <p class="hint">加入後，新增／編輯出差的地點欄位下面會出現快速按鈕，點一下就填好；打字時也會自動完成。</p>
+    <div class="acts"><button type="button" class="pri" id="psave">儲存個人化設定</button></div>
+    <p class="hint">配色和常用地點點了就生效；名字和預設時間按儲存。這些都存在你自己的設定裡，開了同步會跟著你的帳號走，不影響同事。</p>
+  </div>
   <form class="panel" id="sf" autocomplete="off">
     <label for="shome">家裡地址</label><input id="shome" placeholder="完整地址，例如 台中市○○區○○路○號">
     <label for="scomp">公司地址</label><input id="scomp" placeholder="完整地址">
@@ -346,6 +405,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     <p class="days" id="edays"></p><p class="warn" id="ewarn"></p>
     <label for="el">地點／廠區</label><input id="el" list="locs" required placeholder="例如 台積電AP6B；同一趟跑多個點用 / 分開">
     <datalist id="locs"></datalist>
+    <div class="chips" id="efavchips"></div>
     <label for="en">備註</label><textarea id="en" placeholder="事由、費用、處理內容…（電腦可在這裡按 Ctrl+V 直接貼截圖）"></textarea>
     <div id="eimgs" class="imgs"></div>
     <label class="imgbtn" for="efile">📷 附圖（Google Maps 公里數截圖）</label><input type="file" id="efile" accept="image/*" multiple hidden>
@@ -371,7 +431,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <p class="hint">公里數自己填：先用下面連結開 Google Maps 查距離，再填回來。同一天跑多個點，地點用 / 分開（例如 F15P7/F18P9），公里填整趟總數。<br>申報費用 =（去程 + 回程公里）× 來回次數 × 每公里金額。ETC 用國道公里按日估計（每天前 20 公里免費，費率可在設定改）。<br><a id="emap" target="_blank" rel="noopener">查去程距離</a>　<a id="emap2" target="_blank" rel="noopener">查回程距離</a></p>
     </div>
     <h3>每日出勤時間</h3>
-    <p class="hint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。加班自動算：08:30 前出動算加班；17:30 後要過 18:00 才算（晚餐時間不算）；單日加班超過 4 小時會提醒申報。</p>
+    <p class="hint" id="workhint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。加班自動算：08:30 前出動算加班；17:30 後要過 18:00 才算（晚餐時間不算）；單日加班超過 4 小時會提醒申報。</p>
     <div class="wrow whead"><span>日期</span><span>出動</span><span>結束</span></div>
     <div id="etimes"></div>
     <div class="acts" style="margin-top:10px"><button type="button" class="sm" id="fillall">把第一天的時間套用到每一天</button></div>
@@ -433,7 +493,7 @@ const today=ymd(new Date());
 const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
 const WK='日一二三四五六';
 const LS='personal-trip-v1',LM='personal-trip-mode',SYNC_LS='personal-trip-sync',CONFLICT_LS='personal-trip-conflict-backup';
-const DEFSET={home:'',company:'',kmrate:7,etc_free:20,etc_rate:1.2,etc_long_km:200,etc_long_rate:0.9};
+const DEFSET={home:'',company:'',kmrate:7,etc_free:20,etc_rate:1.2,etc_long_km:200,etc_long_rate:0.9,theme:'walnut',displayName:'',favLocs:[],workIn:'08:30',workOut:'17:30'};
 let SET={...DEFSET},trips=[],IMGS={},ETC={};
 const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
 const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
@@ -485,15 +545,18 @@ const clean=t=>({id:String(t.id),start:String(t.start),end:String(t.end),loc:Str
   const hwbRaw=c.hw_back!=null&&c.hw_back!==''?c.hw_back:a.hw_back;
   return{on:!!c.on,km,kb:c.kb==null||c.kb===''?km:Math.max(0,+c.kb||0),n:Math.max(1,parseInt(c.n)||1),from,to:c.to==='home'||c.to==='company'?c.to:from,
     hw_go:hwg,hw_back:hwbRaw==null||hwbRaw===''?hwg:numOrNull(hwbRaw)}})(t.car)});
-const W0=510,W1=1050; // 08:30, 17:30
+/* 預設上下班時間（個人化設定）；加班照這個算，結束後 30 分鐘晚餐不算 */
+const workIn=()=>HM.test(SET.workIn)?SET.workIn:'08:30';
+const workOut=()=>HM.test(SET.workOut)?SET.workOut:'17:30';
 function otMin(x){if(!x)return 0;let m=0;const i=HM.test(x.in)?mins(x.in):null,o=HM.test(x.out)?mins(x.out):null;
-  if(i!=null&&i<W0)m+=W0-i;
-  if(o!=null){const oo=(i!=null&&o<=i)?o+1440:o;if(oo>W1+30)m+=oo-W1-30} // 17:30~18:00 晚餐不算，18:00 後才算
+  const w0=mins(workIn()),w1=mins(workOut());
+  if(i!=null&&i<w0)m+=w0-i;
+  if(o!=null){const oo=(i!=null&&o<=i)?o+1440:o;if(oo>w1+30)m+=oo-w1-30}
   return m}
 const otTrip=t=>spanDays(t).reduce((s,d)=>s+otMin(t.times[d]),0);
 function otRange(x){if(!x)return '';const r=[],i=HM.test(x.in)?x.in:'',o=HM.test(x.out)?x.out:'';
-  if(i&&i<'08:30')r.push(i+'~08:30');
-  if(o){const ov=!!i&&o<=i;if(ov||o>'18:00')r.push('17:30~'+o+(ov?'（隔日）':''))}
+  if(i&&mins(i)<mins(workIn()))r.push(i+'~'+workIn());
+  if(o){const ov=!!i&&o<=i;if(ov||mins(o)>mins(workOut())+30)r.push(workOut()+'~'+o+(ov?'（隔日）':''))}
   return r.join('/')}
 const otList=t=>spanDays(t).map(d=>{const s=otRange(t.times[d]);return s?{d,s,h:otMin(t.times[d])/60}:null}).filter(Boolean);
 const carKm=c=>c&&c.on?Math.round((c.km+c.kb)*c.n*10)/10:0;
@@ -752,6 +815,7 @@ function put(t){trips=trips.filter(x=>x.id!==t.id).concat(t);ETC=etcFees(trips);
 function del(id){trips=trips.filter(x=>x.id!==id);ETC=etcFees(trips);save();render()}
 
 function render(){
+  applyPersonal();
   $('my').setAttribute('aria-pressed',mode==='year');$('mm').setAttribute('aria-pressed',mode==='month');
   $('yr').textContent=mode==='year'?year:year+' 年 '+(month+1)+' 月';
   $('welcomeSec').hidden=trips.length>0;
@@ -805,7 +869,7 @@ function render(){
    $('carsum').hidden=!cs.length;$('carsum').innerHTML=cs.length?'自用車 '+cs.length+' 趟，共 '+(Math.round(km*10)/10)+' 公里，可申報 <b style="color:var(--brown)">'+money(fee)+'</b>'+(etc?'，ETC 約 <b style="color:var(--brown)">'+money(etc)+'</b>':''):''}
   $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':custFlt!=='all'?'這段期間沒有'+(custFlt==='tsmc'?'台積電':'非台積電')+'的紀錄。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
   $('csv2').textContent='下載'+(mode==='year'?year+' 年':(month+1)+' 月')+'出勤時間 CSV';
-  $('locs').innerHTML=[...new Set(trips.map(t=>t.loc).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  $('locs').innerHTML=[...new Set([...favLocsOf(),...trips.map(t=>t.loc).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join('');
   storeInfo();
 }
 
@@ -882,7 +946,7 @@ function openEdit(id){
   $('ehwg').value=t.car.hw_go==null?'':t.car.hw_go;$('ehwb').value=t.car.hw_back==null?'':t.car.hw_back;
   $('ehwb').dataset.auto=(t.car.hw_back==null||t.car.hw_back===t.car.hw_go)&&t.car.from===t.car.to?'1':'0';
   $('ecn').value=t.car.n||1;$('efrom').value=t.car.from;$('eto').value=t.car.to;carUI();
-  eDays();drawImgs();
+  renderFavChips();eDays();drawImgs();
 }
 function eDays(){
   const s=$('es').value,e=$('ee').value;
@@ -896,7 +960,7 @@ function eDays(){
 }
 function timeRows(ds){
   $('etimes').innerHTML=ds.map(k=>{const x=draft[k]||{},d=parse(k);
-    return `<div class="wrow"><b class="${k>today?'fu':''}">${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</b><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:30" data-k="${k}" data-f="in" value="${esc(x.in||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日出動時間"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="17:30" data-k="${k}" data-f="out" value="${esc(x.out||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日結束時間"></div>`}).join('');
+    return `<div class="wrow"><b class="${k>today?'fu':''}">${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</b><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="${workIn()}" data-k="${k}" data-f="in" value="${esc(x.in||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日出動時間"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="${workOut()}" data-k="${k}" data-f="out" value="${esc(x.out||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日結束時間"></div>`}).join('');
 }
 $('etimes').oninput=e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
   const x=draft[k]=draft[k]||{in:'',out:''};x[i.dataset.f]=normT(i.value)};
@@ -943,7 +1007,7 @@ $('ef').onsubmit=e=>{e.preventDefault();
   const t0=trips.find(t=>t.id===editId);if(!t0)return;
   const span=new Set(spanDays({start:s,end:en})),times={};
   for(const[k,v]of Object.entries(draft))if(span.has(k))times[k]=v;
-  for(const k of span){const x=times[k]||{};times[k]={in:x.in||'08:30',out:x.out||'17:30'}}
+  for(const k of span){const x=times[k]||{};times[k]={in:x.in||workIn(),out:x.out||workOut()}}
   const t=clean({...t0,start:s,end:en,loc:$('el').value.trim(),note:$('en').value.trim(),times,car:draftCar()});
   const wasNew=isNew;isNew=false;
   put(t);sel=span.has(sel)?sel:s;year=+s.slice(0,4);month=+s.slice(5,7)-1;goMain();toast(wasNew?'已新增紀錄':'已更新紀錄',null)};
@@ -955,10 +1019,63 @@ $('undo').onclick=()=>{if(lastDel){if(lastDel.imgs)IMGS[lastDel.trip.id]=lastDel
 $('add').onclick=()=>{const id='tl'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   trips.push(clean({id,start:sel||today,end:sel||today,loc:'',car:{from:'company',to:'company'}}));isNew=true;editId=null;navTo('edit-'+id)};
 
+/* ---------- 個人化：配色／名字／常用地點／預設上下班時間（存 settings，隨同步走） ---------- */
+const THEMES=['walnut','light','slate','green'];
+const themeOf=()=>THEMES.includes(SET.theme)?SET.theme:'walnut';
+const favLocsOf=()=>Array.isArray(SET.favLocs)
+  ?[...new Set(SET.favLocs.map(v=>String(v).trim()).filter(Boolean))].slice(0,30):[];
+function applyPersonal(){
+  const th=themeOf();document.documentElement.dataset.theme=th;
+  const m=$('csmeta');if(m)m.content=th==='light'?'light':'dark';
+  const name=String(SET.displayName||'').trim();
+  const title=name?name+'的出差紀錄':'個人出差紀錄';
+  if($('apptitle'))$('apptitle').textContent=title;
+  document.title=title;
+  for(const b of document.querySelectorAll('#themes [data-theme]'))
+    b.setAttribute('aria-pressed',b.dataset.theme===th);
+  const din=workIn(),dout=workOut(),dm=mins(dout)+30;
+  const dinner=pad(Math.floor(dm/60)%24)+':'+pad(dm%60);
+  if($('workhint'))$('workhint').textContent=
+    '每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。'
+    +'沒加班就空著直接儲存，會自動寫入 '+din+'、'+dout+'。加班自動算：'+din+' 前出動算加班；'
+    +dout+' 後要過 '+dinner+' 才算（晚餐時間不算）；單日加班超過 4 小時會提醒申報。';
+  renderFavChips();
+}
+function renderFavChips(){
+  const favs=favLocsOf();
+  if($('pfavchips'))$('pfavchips').innerHTML=favs.map((v,i)=>
+    `<span class="favchip">${esc(v)}<button type="button" data-favrm="${i}" aria-label="移除常用地點 ${esc(v)}">✕</button></span>`).join('');
+  if($('efavchips'))$('efavchips').innerHTML=favs.map(v=>
+    `<button type="button" class="chip" data-fav="${esc(v)}">${esc(v)}</button>`).join('');
+}
+$('themes').onclick=e=>{const b=e.target.closest('[data-theme]');if(!b)return;
+  SET.theme=b.dataset.theme;applyPersonal();save();
+  toast('配色已切換：'+b.textContent.trim(),null)};
+$('psave').onclick=()=>{
+  const wi=normT($('pwin').value),wo=normT($('pwout').value);
+  if(!wi||!wo){toast('預設時間請用 24 小時制，例如 0830、1730',null);return}
+  SET.displayName=$('pname').value.trim().slice(0,12);
+  SET.workIn=wi;SET.workOut=wo;
+  $('pname').value=SET.displayName;$('pwin').value=wi;$('pwout').value=wo;
+  applyPersonal();if(save())toast('個人化設定已儲存',null);render()};
+function addFav(){
+  const v=$('pfav').value.trim();if(!v)return;
+  const favs=favLocsOf();
+  if(favs.includes(v)){toast('「'+v+'」已經在常用地點裡了',null);return}
+  favs.push(v);SET.favLocs=favs;$('pfav').value='';
+  applyPersonal();save();render();toast('已加入常用地點：'+v,null)}
+$('pfavadd').onclick=addFav;
+$('pfav').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addFav()}});
+$('pfavchips').onclick=e=>{const b=e.target.closest('[data-favrm]');if(!b)return;
+  const favs=favLocsOf();favs.splice(+b.dataset.favrm,1);SET.favLocs=favs;
+  applyPersonal();save();render();toast('已移除常用地點',null)};
+$('efavchips').onclick=e=>{const b=e.target.closest('[data-fav]');if(!b)return;
+  $('el').value=b.dataset.fav;carUI()};
+
 /* ---------- 設定 ---------- */
-function fillSet(){$('shome').value=SET.home||'';$('scomp').value=SET.company||'';$('srate').value=SET.kmrate??7;$('efr').value=SET.etc_free??20;$('ert').value=SET.etc_rate??1.2;$('elr').value=SET.etc_long_rate??0.9;$('elk').value=SET.etc_long_km??200;$('elkm2').textContent=SET.etc_long_km??200;storeInfo()}
+function fillSet(){$('pname').value=SET.displayName||'';$('pwin').value=workIn();$('pwout').value=workOut();applyPersonal();$('shome').value=SET.home||'';$('scomp').value=SET.company||'';$('srate').value=SET.kmrate??7;$('efr').value=SET.etc_free??20;$('ert').value=SET.etc_rate??1.2;$('elr').value=SET.etc_long_rate??0.9;$('elk').value=SET.etc_long_km??200;$('elkm2').textContent=SET.etc_long_km??200;storeInfo()}
 $('sf').onsubmit=e=>{e.preventDefault();
-  SET={home:$('shome').value.trim(),company:$('scomp').value.trim(),kmrate:+$('srate').value||0,etc_free:+$('efr').value||0,etc_rate:+$('ert').value||0,etc_long_rate:+$('elr').value||0,etc_long_km:+$('elk').value||0};
+  SET={...SET,home:$('shome').value.trim(),company:$('scomp').value.trim(),kmrate:+$('srate').value||0,etc_free:+$('efr').value||0,etc_rate:+$('ert').value||0,etc_long_rate:+$('elr').value||0,etc_long_km:+$('elk').value||0};
   ETC=etcFees(trips);if(save())toast('設定已儲存',null);fillSet();render()};
 
 /* ---------- 同步設定操作 ---------- */
@@ -1079,7 +1196,8 @@ function renderPrint(a,z){
   const dstr=s=>{const d=parse(s);return(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
   const tot={km:0,fee:0,etc:0,car:0,days:0};
   const scope=custFlt==='tsmc'?'台積電':custFlt==='other'?'非台積電':'全部';
-  let h='<h1>出差紀錄（'+scope+'）　'+esc(a)+' ～ '+esc(z)+'</h1>';
+  const nm=String(SET.displayName||'').trim();
+  let h='<h1>'+(nm?esc(nm)+'的':'')+'出差紀錄（'+scope+'）　'+esc(a)+' ～ '+esc(z)+'</h1>';
   h+='<p class="meta">家裡：'+esc(SET.home||'—')+'　　公司：'+esc(SET.company||'—')+'　　里程每公里 '+rate()+' 元；ETC 為依國道公里估計，實際以帳單為準。</p><hr>';
   if(!rows.length)h+='<p>這段期間沒有出差紀錄。</p>';
   for(const t of rows){
@@ -1148,6 +1266,7 @@ function toast(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('toast')
 
 /* ---------- 開頁 ---------- */
 load();
+applyPersonal();
 route();
 setSync(syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'pending':'synced'):'local',
   syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'有尚未同步的變更，正在同步…':
