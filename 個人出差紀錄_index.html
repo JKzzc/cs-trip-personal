@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>個人出差紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* 個人版：資料存在自己裝置的瀏覽器（localStorage），不共用、不用後端。
+   公里數與國道公里手填；ETC 依每日規則估計。換裝置前請用「設定」裡的備份匯出。
+   配色：深胡桃木底、黃銅點綴、米色文字。 */
+:root{color-scheme:dark;
+--bg:#2c1e12;--sea:#402c1a;--ink:#f4e8d2;
+--mute:#d3ba93;--line:#5f4630;--brown:#e8b478;
+--ora:#d29a3c;--orasoft:#5e4125;--oink:#261708;--softink:#f7e5c4;
+--card:#3a2a1b;--danger:#ffa08d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Overpass","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+h1,h2{font-family:"Overpass","Noto Sans TC",sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px;margin-bottom:14px}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--ora);border-color:var(--ora);color:var(--oink)}
+button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+button.pri:hover{background:color-mix(in srgb,var(--ora) 86%,#fff)}
+button.sm{min-height:38px;padding:0 12px;font-size:14px}
+button.ic{width:44px;padding:0}
+button.danger{border-color:var(--danger);color:var(--danger)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ora);outline-offset:2px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--sea);white-space:nowrap;font-weight:500;vertical-align:middle}
+.empty{color:var(--mute);font-size:15px}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
+.note{color:var(--mute);font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .band{animation:rise .45s ease both}
+  .kpi{animation:rise .5s ease both}.kpi:nth-child(2){animation-delay:.06s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.18s}
+  .mo{animation:fadein .5s ease both}
+  .d.t,.d.f{transition:transform .15s}.d.t:hover,.d.f:hover{transform:scale(1.15)}
+  button{transition:transform .12s,background .15s}button:active{transform:scale(.97)}
+  .bar .fl{transition:width .6s ease}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="mv">
+<style>
+.top{background:repeating-linear-gradient(93deg,rgba(255,222,170,.035) 0 2px,transparent 2px 26px),linear-gradient(165deg,#4c3620,var(--sea) 58%,#342414)}
+.hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ttl{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{min-height:42px;display:flex;align-items:center;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-weight:700;white-space:nowrap;cursor:pointer;transition:background .22s ease,color .22s ease,transform .12s ease}
+.tabs button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.tabs button:active{transform:scale(.96)}
+.tabs button[aria-current=page]{background:var(--ink);color:var(--bg)}
+@keyframes viewin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.viewin{animation:viewin .38s ease both}}
+.yr{display:flex;align-items:center;gap:6px}
+.yr b{font-size:22px;font-weight:800;min-width:4.2em;text-align:center;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:22px;border-top:1.5px solid var(--ink)}
+.kpi{padding:12px 14px 4px 0}
+.kpi+.kpi{padding-left:14px;border-left:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.kpi span{display:block;font-size:14px;color:var(--mute)}
+.kpi strong{font-size:clamp(26px,4vw,40px);font-weight:800;line-height:1.1;white-space:nowrap}
+.kpi small{font-size:15px;font-weight:600}
+.kpi em{display:block;font-style:normal;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi em.miss{color:var(--brown);font-weight:600}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(3){padding-left:0;border-left:0}}
+</style>
+<header class="band top"><div class="wrap">
+  <div class="hd">
+    <div class="ttl"><h1>個人出差紀錄</h1><nav class="tabs" aria-label="頁面"><button type="button" id="tov" data-v="ov">總覽</button><button type="button" id="tlv" data-v="list">出差明細</button><button type="button" id="tsv" data-v="set">設定</button></nav></div>
+    <div class="ctl">
+      <button type="button" class="pri sm" id="add">＋ 新增出差</button>
+      <div class="seg" role="group" aria-label="顯示方式"><button type="button" id="my">年</button><button type="button" id="mm">月</button></div>
+      <div class="yr"><button class="ic" id="prev" aria-label="上一頁">‹</button><b id="yr"></b><button class="ic" id="next" aria-label="下一頁">›</button></div>
+      <button type="button" class="sm" id="tod">今天</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.welcome{margin-bottom:22px}
+.welcome ol{margin:8px 0 4px;padding-left:1.4em}
+.welcome li{margin:4px 0}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px}
+.mo h3{margin:0 0 4px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;color:var(--brown)}
+.mo h3 i{font-style:normal;color:var(--ink)}
+.gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.gr .w{font-size:13px;color:var(--mute);text-align:center}
+.d{aspect-ratio:1;border:0;padding:0;min-height:0;border-radius:4px;font-size:13px;font-weight:500;background:transparent;display:grid;place-items:center;cursor:pointer}
+.d.t{background:var(--ora);color:var(--oink);font-weight:700}
+.d.f{background:var(--orasoft);color:var(--softink)}
+.d.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.d.sel{box-shadow:inset 0 0 0 2px var(--brown)}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mg .w{font-size:14px;color:var(--mute);text-align:center;font-weight:600;padding-bottom:2px}
+.c{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:var(--card);display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:start;cursor:pointer;font-weight:500;overflow:hidden}
+.c .n{font-size:14px;font-weight:700}
+.c .l{font-size:13px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.c .tm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .tm.miss{font-weight:600}
+.c.t{background:var(--ora);border-color:var(--ora);color:var(--oink)}
+.c.f{background:var(--orasoft);border-color:var(--orasoft);color:var(--softink)}
+.c.out{opacity:.45}
+.c.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.c.sel{box-shadow:inset 0 0 0 3px var(--brown)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+#day h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trip+.trip{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.trip .loc{font-size:20px;font-weight:800;margin:0;line-height:1.2}
+.trip .sub{margin:4px 0 0;color:var(--mute);font-size:14px}
+.trip .note{margin:8px 0 0;font-size:14px;white-space:pre-line}
+.wt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.wt div{background:var(--bg);border-radius:8px;padding:6px 8px}
+.wt dt{font-size:13px;color:var(--mute)}.wt dd{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.months{grid-template-columns:repeat(2,minmax(0,1fr))}.c{min-height:64px;padding:3px 4px}.c .tm{display:none}.mg{gap:2px}}
+</style>
+<div id="ov">
+<section class="band"><div class="wrap main">
+  <div>
+    <div class="panel welcome" id="welcome" hidden>
+      <h2 style="margin-bottom:4px">第一次使用</h2>
+      <ol>
+        <li>到「設定」填家裡／公司地址（查距離、算里程會用到）。</li>
+        <li>按「＋ 新增出差」，填日期、地點、上下班時間；開自己的車就勾起來填公里數。</li>
+        <li>紀錄只存在這台裝置的瀏覽器，不會上傳。換手機或清瀏覽器資料前，先到「設定」匯出備份。</li>
+      </ol>
+    </div>
+    <div id="cal"></div>
+    <div class="legend"><span><i style="background:var(--ora)"></i>已出差</span><span><i style="background:var(--orasoft)"></i>預定出差</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>今天</span><span>點日期看當天地點和出動／結束時間</span></div>
+  </div>
+  <aside class="panel" id="day"></aside>
+</div></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;border-top:1.5px solid var(--line);padding-top:24px}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar .tr{display:block;height:14px;background:color-mix(in srgb,var(--sea) 70%,transparent);border-radius:3px;overflow:hidden}
+.bar .fl{display:block;height:100%;background:var(--ora);border-radius:3px}
+.bar .v{text-align:right;white-space:nowrap;font-weight:600}
+.bar .k{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.stats{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap stats" id="stats"></div></section>
+</div>
+
+<style>
+.lh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lh h2{margin:0}
+.lh input{min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);width:min(260px,100%)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;border-bottom:1.5px solid var(--ink);padding:8px 6px}
+td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.dt{white-space:nowrap}
+td .miss{color:var(--brown);font-weight:600}
+td.nt{white-space:pre-line}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.imgs .im{position:relative;display:inline-block}
+.imgs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.imgs.sm img{width:44px;height:44px}
+.imgs .thumb{border:0;padding:0;min-height:0;background:none;cursor:pointer}
+.imgs .x{position:absolute;top:-8px;right:-8px;width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;background:var(--danger);color:var(--oink);border:0;font-size:14px;line-height:28px}
+.imgbtn{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:10px;cursor:pointer;margin-top:6px;font-weight:600}
+.ck{display:flex;align-items:center;gap:6px;min-height:38px;white-space:nowrap;cursor:pointer;font-size:14px}
+.ck input{width:20px;height:20px;accent-color:var(--ora);margin:0;flex:none}
+.ck.todo{color:var(--brown);font-weight:600}
+.ck small{color:var(--mute);font-weight:400}
+.otr b.ex{display:block;color:var(--brown)}
+.otr,.mz{font-size:13px;margin:-4px 0 6px 26px;font-variant-numeric:tabular-nums;white-space:normal}
+.mz{color:var(--mute);white-space:normal}
+.mz b{color:var(--brown)}
+tr.up td:first-child{box-shadow:inset 3px 0 0 var(--ora)}
+.foot{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:16px}
+.scroll{overflow-x:auto}
+td:last-child{white-space:nowrap}
+@media(max-width:900px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<section class="band" id="lv" hidden><div class="wrap">
+  <div class="lh"><h2 id="ltitle">出差明細</h2><div class="seg" id="flt" role="group" aria-label="篩選"><button type="button" data-f="all">全部</button><button type="button" data-f="ot">有加班</button><button type="button" data-f="ottodo">加班未報</button></div><input type="search" id="q" placeholder="搜尋地點、備註" aria-label="搜尋"></div>
+  <p id="otsum" style="margin:0 0 12px;font-size:15px" hidden></p>
+  <p id="carsum" style="margin:0 0 12px;font-size:15px" hidden></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>日期</th><th class="n">天數</th><th>地點／廠區</th><th>出動時間</th><th>單據</th><th>備註</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="empty" id="lempty" hidden></p>
+  <div class="foot">
+    <button type="button" class="sm" id="csv1">下載明細 CSV</button>
+    <button type="button" class="sm" id="csv2">下載出勤時間 CSV</button>
+    <button type="button" class="sm" id="pdfbtn">列印／存 PDF</button>
+    <span id="store"></span>
+  </div>
+  <dialog id="pdfdlg"><form method="dialog" style="min-width:270px">
+    <h3 style="margin-top:0">列印／存 PDF</h3>
+    <label for="pdfa" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">從</label><input type="date" id="pdfa" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
+    <label for="pdfz" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">到</label><input type="date" id="pdfz" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
+    <p class="note">會產生一份申報用報表：每筆列日期、地點、出勤時間、公里、里程金額、ETC、備註和附圖，最後有合計。用瀏覽器列印功能存成 PDF 或印出來。</p>
+    <div class="acts"><button type="button" class="pri" id="pdfgo">產生報表</button><button value="no">取消</button></div>
+  </form></dialog>
+</div></section>
+
+<style>
+.sv{max-width:760px}
+.sv label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.sv input{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.sv .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dataacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media(max-width:600px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="sv" hidden><div class="wrap sv">
+  <h2>設定</h2>
+  <form class="panel" id="sf" autocomplete="off">
+    <label for="shome">家裡地址</label><input id="shome" placeholder="完整地址，例如 台中市○○區○○路○號">
+    <label for="scomp">公司地址</label><input id="scomp" placeholder="完整地址">
+    <p class="hint">出差選「從家裡／公司出發、回到家裡／公司」時，編輯頁的「查距離」連結會用這裡的地址開 Google Maps，查好再把公里數填回去。</p>
+    <label for="srate">自用車每公里申報金額（元）</label><input id="srate" type="number" min="0" step="0.1" inputmode="decimal">
+    <h3 style="margin:22px 0 0;font-size:18px">ETC 計費（小型車）</h3>
+    <div class="three">
+      <div><label for="efr">每天免費公里</label><input id="efr" type="number" min="0" step="1" inputmode="numeric"></div>
+      <div><label for="ert">每公里（元）</label><input id="ert" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div><label for="elr">每天超過 <span id="elkm2">200</span> 公里的部分（元）</label><input id="elr" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    </div>
+    <label for="elk">長途優惠從每天第幾公里開始</label><input id="elk" type="number" min="0" step="1" inputmode="numeric">
+    <p class="hint">預設照國道 ETC 小型車費率：每天前 20 公里免費，之後每公里 1.2 元，當天超過 200 公里的部分打七五折（0.9 元）。ETC 是用你填的「國道公里」按日加總估算，實際以 ETC 帳單為準。費率有調整再來這裡改。</p>
+    <div class="acts"><button class="pri" type="submit">儲存設定</button></div>
+  </form>
+
+  <div class="panel" style="margin-top:22px">
+    <h3 style="margin:0;font-size:18px">備份與資料</h3>
+    <p class="hint" id="storeinfo"></p>
+    <p class="hint">紀錄和附圖只存在這台裝置的瀏覽器裡，不會上傳、也不會跟別人共用。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份 JSON，再到新裝置匯入。附圖會先壓縮再存，瀏覽器空間有限，圖多時請常備份。</p>
+    <div class="dataacts">
+      <button type="button" class="sm" id="bkout">匯出備份 JSON</button>
+      <label class="imgbtn" for="bkinfile" style="margin-top:0">匯入備份 JSON</label><input type="file" id="bkinfile" accept="application/json,.json" hidden>
+      <button type="button" class="sm danger" id="clearall">清除全部紀錄</button>
+    </div>
+  </div>
+</div></section>
+</div>
+
+<style>
+.ew{max-width:760px}
+.ew .panel label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.ew .panel input,.ew .panel select,.ew .panel textarea{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.ew .panel textarea{min-height:72px;resize:vertical}
+.ew h1{margin:18px 0 18px}
+.ew h3{font-size:18px;margin:26px 0 2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.days{font-size:15px;color:var(--mute);margin:10px 0 0}.days b{color:var(--brown);font-size:20px}
+.warn{color:var(--brown);font-size:14px;margin:6px 0 0}
+.hint{color:var(--mute);font-size:14px;margin:0 0 10px}
+.mbox{background:var(--bg);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:15px}
+.mbox b{color:var(--brown)}
+.wrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.wrow b{font-size:15px;white-space:nowrap}.wrow b.fu{color:var(--mute);font-weight:600}
+.ew .panel .wrow input{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.whead{font-size:13px;color:var(--mute);border-bottom:1.5px solid var(--ink)}
+.ew .panel label.ck2{display:flex;align-items:center;gap:10px;font-size:16px;cursor:pointer;margin:6px 0}
+.ew .panel input[type=checkbox]{width:22px;height:22px;min-height:22px;margin:0;accent-color:var(--ora);flex:none}
+.ew a{color:var(--brown);font-weight:600;display:inline-flex;align-items:center;min-height:38px}
+.acts{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.acts .pri{flex:1}.acts .del{margin-left:auto;border-color:var(--danger);color:var(--danger)}
+@media(max-width:600px){.wrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}.wrow b{grid-column:1/-1}.whead{display:none}}
+</style>
+<section class="band" id="ev" hidden><div class="wrap ew">
+  <button type="button" id="back">‹ 回到紀錄</button>
+  <h1 id="etitle">編輯出差</h1>
+  <form class="panel" id="ef" autocomplete="off">
+    <div class="two">
+      <div><label for="es">出發日</label><input type="date" id="es" required></div>
+      <div><label for="ee">回程日</label><input type="date" id="ee" required></div>
+    </div>
+    <p class="days" id="edays"></p><p class="warn" id="ewarn"></p>
+    <label for="el">地點／廠區</label><input id="el" list="locs" required placeholder="例如 台積電AP6B；同一趟跑多個點用 / 分開">
+    <datalist id="locs"></datalist>
+    <label for="en">備註</label><textarea id="en" placeholder="事由、費用、處理內容…（電腦可在這裡按 Ctrl+V 直接貼截圖）"></textarea>
+    <div id="eimgs" class="imgs"></div>
+    <label class="imgbtn" for="efile">📷 附圖（Google Maps 公里數截圖）</label><input type="file" id="efile" accept="image/*" multiple hidden>
+    <p class="note" id="eimgmsg">電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器，空間有限，請定期匯出備份。</p>
+    <h3>交通</h3>
+    <label class="ck2"><input type="checkbox" id="ecar">開自己的車</label>
+    <div id="carbox" hidden>
+      <div class="two">
+        <div><label for="efrom">去程從哪裡出發</label><select id="efrom"><option value="company">公司</option><option value="home">家裡</option></select></div>
+        <div><label for="eto">回程回到哪裡</label><select id="eto"><option value="company">公司</option><option value="home">家裡</option></select></div>
+      </div>
+      <div class="two">
+        <div><label for="ekm">去程公里</label><input id="ekm" type="number" min="0" step="0.1" inputmode="decimal" placeholder="手填，例如 86.5"></div>
+        <div><label for="ekb">回程公里</label><input id="ekb" type="number" min="0" step="0.1" inputmode="decimal" placeholder="空著＝跟去程一樣"></div>
+      </div>
+      <div class="two">
+        <div><label for="ehwg">去程國道公里（算 ETC）</label><input id="ehwg" type="number" min="0" step="0.1" inputmode="decimal" placeholder="沒走國道填 0"></div>
+        <div><label for="ehwb">回程國道公里（算 ETC）</label><input id="ehwb" type="number" min="0" step="0.1" inputmode="decimal" placeholder="空著＝跟去程一樣"></div>
+      </div>
+      <label for="ecn">來回幾次</label><input id="ecn" type="number" min="1" step="1" inputmode="numeric" value="1">
+      <p class="days" id="efee"></p>
+      <div class="mbox" id="emz"></div>
+      <p class="hint">公里數自己填：先用下面連結開 Google Maps 查距離，再填回來。同一天跑多個點，地點用 / 分開（例如 F15P7/F18P9），公里填整趟總數。<br>申報費用 =（去程 + 回程公里）× 來回次數 × 每公里金額。ETC 用國道公里按日估計（每天前 20 公里免費，費率可在設定改）。<br><a id="emap" target="_blank" rel="noopener">查去程距離</a>　<a id="emap2" target="_blank" rel="noopener">查回程距離</a></p>
+    </div>
+    <h3>每日出勤時間</h3>
+    <p class="hint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。加班自動算：08:30 前出動算加班；17:30 後要過 18:00 才算（晚餐時間不算）；單日加班超過 4 小時會提醒申報。</p>
+    <div class="wrow whead"><span>日期</span><span>出動</span><span>結束</span></div>
+    <div id="etimes"></div>
+    <div class="acts" style="margin-top:10px"><button type="button" class="sm" id="fillall">把第一天的時間套用到每一天</button></div>
+    <div class="acts"><button class="pri" type="submit">儲存</button><button type="button" id="ecancel">取消</button><button type="button" class="del" id="edel">刪除這趟</button></div>
+  </form>
+</div></section>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:9;max-width:92vw}
+.toast.on{display:flex}.toast button{border-color:var(--bg);min-height:38px;color:var(--bg)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;display:none;z-index:8;max-width:240px;white-space:pre-line}
+dialog{border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:min(440px,92vw)}
+dialog::backdrop{background:#0006}
+#imgdlg img{max-width:100%;max-height:75vh;display:block;border-radius:8px}
+/* 列印報表 */
+#pv{background:#fff;color:#111}
+#pv .sheet{max-width:820px;margin:0 auto;background:#fff;padding:8px 4px 40px}
+#pv h1{font-size:28px;margin:10px 0 6px}
+#pv .meta{color:#444;font-size:14px}
+#pv hr{border:0;border-top:2px solid #333;margin:14px 0}
+#pv .ptrip{border-bottom:1px solid #bbb;padding:14px 0;break-inside:avoid}
+#pv .ptrip h3{margin:0 0 8px;font-size:19px}
+#pv .kv{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:3px 0}
+#pv .kv b{color:#555}
+#pv .pimgs{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+#pv .pimgs img{max-width:48%;max-height:420px;border:1px solid #999;border-radius:4px}
+#pv .tot{margin-top:18px;break-inside:avoid}
+#pv .tot h3{font-size:19px;margin:0 0 8px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+@media print{
+  body{padding:0;background:#fff}
+  #mv,#ev,.toast,.tip,dialog,.no-print{display:none!important}
+  #pv{display:block!important;padding:0}
+  #pv .sheet{max-width:none;padding:0}
+  @page{margin:14mm}
+}
+</style>
+<section class="band" id="pv" hidden><div class="wrap">
+  <div class="pbar no-print">
+    <button type="button" id="pback">‹ 回到明細</button>
+    <span class="note">列印／存 PDF：電腦按 Ctrl+P；手機在瀏覽器選單選「列印」或「分享 → 列印」，再存成 PDF。下面這份就是列印出來的樣子。</span>
+  </div>
+  <div class="sheet" id="psheet"></div>
+</div></section>
+
+<div class="toast" id="toast"><span id="tmsg"></span><button class="sm" id="undo">復原</button></div>
+<div class="tip" id="tip"></div>
+<dialog id="dlg"><p id="dmsg"></p><div class="acts"><button class="pri" id="dok">刪除</button><button id="dno">取消</button></div></dialog>
+<dialog id="imgdlg"><img id="imgbig" alt="附圖"><div class="acts"><button id="imgclose">關閉</button></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const today=ymd(new Date());
+const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
+const WK='日一二三四五六';
+const LS='personal-trip-v1',LM='personal-trip-mode';
+const DEFSET={home:'',company:'',kmrate:7,etc_free:20,etc_rate:1.2,etc_long_km:200,etc_long_rate:0.9};
+let SET={...DEFSET},trips=[],IMGS={},ETC={};
+const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const now=new Date();
+let year=now.getFullYear(),month=now.getMonth(),sel=today,lastDel=null,toastT,editId=null,draft={},view='ov',flt='all',isNew=false,confirmCb=null,pendingImport=null,printRange=null;
+let mode='year';try{mode=localStorage.getItem(LM)==='month'?'month':'year'}catch(e){}
+
+function spanDays(t){const out=[];const e=parse(t.end);for(let d=parse(t.start);d<=e;d.setDate(d.getDate()+1))out.push(ymd(d));return out}
+function nDays(t){return Math.round((parse(t.end)-parse(t.start))/864e5)+1}
+function dayMap(){const m={};for(const t of trips)for(const d of spanDays(t))(m[d]=m[d]||[]).push(t);return m}
+function sorted(){return trips.slice().sort((a,b)=>b.start.localeCompare(a.start))}
+const money=n=>'NT$'+Math.round(n).toLocaleString('zh-TW');
+const mins=s=>+s.slice(0,2)*60+ +s.slice(3);
+const hfmt=h=>h==null?'':(Math.round(h*100)/100)+' h';
+const done=x=>!!(x&&x.in&&x.out);
+function period(){if(mode==='year')return[year+'-01-01',year+'-12-31'];const p=year+'-'+pad(month+1);return[p+'-01',p+'-'+pad(new Date(year,month+1,0).getDate())]}
+const inP=(t,[a,b])=>t.start<=b&&t.end>=a;
+function cleanTimes(o){const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o)){if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v)continue;const i=HM.test(v.in)?v.in:'',u=HM.test(v.out)?v.out:'';if(i||u)r[k]={in:i,out:u}}return r}
+const numOrNull=v=>(v==null||v===''||isNaN(+v))?null:Math.max(0,+v);
+const clean=t=>({id:String(t.id),start:String(t.start),end:String(t.end),loc:String(t.loc||''),cust:String(t.cust||''),type:String(t.type||'其他'),cost:+t.cost||0,note:String(t.note||''),times:cleanTimes(t.times),forms:{trip:!!(t.forms&&t.forms.trip),ot:!!(t.forms&&t.forms.ot),car:!!(t.forms&&t.forms.car)},car:(c=>{c=c||{};const km=Math.max(0,+c.km||0),from=c.from==='home'?'home':'company';
+  /* 相容舊版：國道公里可能在 auto.hw_go/hw_back 裡 */
+  const a=c.auto&&typeof c.auto==='object'?c.auto:{};
+  const hwg=numOrNull(c.hw_go!=null&&c.hw_go!==''?c.hw_go:a.hw_go);
+  const hwbRaw=c.hw_back!=null&&c.hw_back!==''?c.hw_back:a.hw_back;
+  return{on:!!c.on,km,kb:c.kb==null||c.kb===''?km:Math.max(0,+c.kb||0),n:Math.max(1,parseInt(c.n)||1),from,to:c.to==='home'||c.to==='company'?c.to:from,
+    hw_go:hwg,hw_back:hwbRaw==null||hwbRaw===''?hwg:numOrNull(hwbRaw)}})(t.car)});
+const W0=510,W1=1050; // 08:30, 17:30
+function otMin(x){if(!x)return 0;let m=0;const i=HM.test(x.in)?mins(x.in):null,o=HM.test(x.out)?mins(x.out):null;
+  if(i!=null&&i<W0)m+=W0-i;
+  if(o!=null){const oo=(i!=null&&o<=i)?o+1440:o;if(oo>W1+30)m+=oo-W1-30} // 17:30~18:00 晚餐不算，18:00 後才算
+  return m}
+const otTrip=t=>spanDays(t).reduce((s,d)=>s+otMin(t.times[d]),0);
+function otRange(x){if(!x)return '';const r=[],i=HM.test(x.in)?x.in:'',o=HM.test(x.out)?x.out:'';
+  if(i&&i<'08:30')r.push(i+'~08:30');
+  if(o){const ov=!!i&&o<=i;if(ov||o>'18:00')r.push('17:30~'+o+(ov?'（隔日）':''))}
+  return r.join('/')}
+const otList=t=>spanDays(t).map(d=>{const s=otRange(t.times[d]);return s?{d,s,h:otMin(t.times[d])/60}:null}).filter(Boolean);
+const carKm=c=>c&&c.on?Math.round((c.km+c.kb)*c.n*10)/10:0;
+const rate=()=>{const r=+SET.kmrate;return isNaN(r)?7:r};
+const place=p=>p==='home'?SET.home:SET.company;
+const dirUrl=(a,b)=>'https://www.google.com/maps/dir/?api=1'+(a?'&origin='+encodeURIComponent(a):'')+(b?'&destination='+encodeURIComponent(b):'');
+const carFee=c=>Math.round(carKm(c)*rate());
+const hwFilled=c=>c&&c.on&&(c.hw_go!=null||c.hw_back!=null);
+const hwTotal=c=>hwFilled(c)?Math.round(((c.hw_go||0)+(c.hw_back||0))*10)/10:0;
+
+/* ETC 估計：國道公里按日加總，每天前 etc_free 公里免費、到 etc_long_km 前每公里 etc_rate、超過部分 etc_long_rate */
+function etcFees(list){
+  const free=+SET.etc_free||0,rt=+SET.etc_rate||0,lk=+SET.etc_long_km||0,lr=+SET.etc_long_rate||0;
+  const perDay={};
+  for(const t of list){
+    if(!hwFilled(t.car))continue;
+    const go=t.car.hw_go||0,back=t.car.hw_back||0,n=t.car.n,days=spanDays(t);
+    if(n>1||days.length===1){ /* 每次來回都在同一天 */
+      for(let i=0;i<n;i++){const d=days[i]||days[days.length-1]+'#'+i;(perDay[d]=perDay[d]||[]).push([t.id,go+back])}
+    }else{ /* 去程第一天、回程最後一天 */
+      (perDay[days[0]]=perDay[days[0]]||[]).push([t.id,go]);
+      (perDay[days[days.length-1]]=perDay[days[days.length-1]]||[]).push([t.id,back]);
+    }
+  }
+  const fee={};
+  for(const items of Object.values(perDay)){
+    const tot=items.reduce((s,x)=>s+x[1],0);
+    if(tot<=0){for(const[id]of items)fee[id]=fee[id]||0;continue}
+    const x=Math.max(0,Math.min(tot,lk)-free)*rt+Math.max(0,tot-lk)*lr;
+    for(const[id,k]of items)fee[id]=(fee[id]||0)+x*k/tot;
+  }
+  for(const k of Object.keys(fee))fee[k]=Math.round(fee[k]);
+  return fee;
+}
+function carText(t,etcMap){
+  if(!t.car.on)return '';
+  const e=(etcMap||ETC)[t.id];
+  if(!hwFilled(t.car))return '未填國道公里，ETC 未估（編輯這趟可填）';
+  return '國道 '+hwTotal(t.car)+' km'+(e!=null?'，ETC 約 '+money(e):'');
+}
+
+/* ---------- 本機儲存 ---------- */
+function load(){
+  try{
+    const j=JSON.parse(localStorage.getItem(LS)||'null');
+    if(j&&typeof j==='object'){
+      SET={...DEFSET,...(j.settings||{})};
+      trips=Array.isArray(j.trips)?j.trips.filter(t=>t&&t.id&&/^\d{4}-\d\d-\d\d$/.test(t.start)&&/^\d{4}-\d\d-\d\d$/.test(t.end)).map(clean):[];
+      IMGS={};
+      if(j.imgs&&typeof j.imgs==='object')for(const[k,v]of Object.entries(j.imgs))
+        if(Array.isArray(v)){const a=v.filter(s=>typeof s==='string'&&IMG_RE.test(s));if(a.length)IMGS[k]=a}
+    }
+  }catch(e){}
+  ETC=etcFees(trips);
+}
+function save(){
+  try{
+    localStorage.setItem(LS,JSON.stringify({v:1,trips,settings:SET,imgs:IMGS}));
+    storeInfo();return true;
+  }catch(e){
+    toast('儲存失敗：瀏覽器空間不足。請先匯出備份，再刪掉一些附圖。',null);
+    return false;
+  }
+}
+function storeInfo(){
+  let bytes=0;try{bytes=(localStorage.getItem(LS)||'').length*2}catch(e){}
+  const imgN=Object.values(IMGS).reduce((s,a)=>s+a.length,0);
+  const txt='目前 '+trips.length+' 筆紀錄、'+imgN+' 張附圖，約占 '+(bytes/1048576).toFixed(2)+' MB（瀏覽器上限通常約 5 MB）。';
+  if($('storeinfo'))$('storeinfo').textContent=txt;
+  if($('store'))$('store').textContent='資料存在這台裝置的瀏覽器，不會上傳或共用。';
+}
+function put(t){trips=trips.filter(x=>x.id!==t.id).concat(t);ETC=etcFees(trips);save();render()}
+function del(id){trips=trips.filter(x=>x.id!==id);ETC=etcFees(trips);save();render()}
+
+function render(){
+  $('my').setAttribute('aria-pressed',mode==='year');$('mm').setAttribute('aria-pressed',mode==='month');
+  $('yr').textContent=mode==='year'?year:year+' 年 '+(month+1)+' 月';
+  $('welcome').hidden=trips.length>0;
+  const dm=dayMap(),ys=year+'-',yt=trips.filter(t=>inP(t,[year+'-01-01',year+'-12-31']));
+  const ydays=Object.keys(dm).filter(d=>d.startsWith(ys));
+  const past=ydays.filter(d=>d<=today).length;
+  const km=mode==='month'?year+'-'+pad(month+1):today.slice(0,7);
+  const mk=Object.keys(dm).filter(d=>d.startsWith(km));
+  const miss=mk.filter(d=>d<=today&&!dm[d].some(t=>done(t.times[d]))).length;
+  const nxt=trips.filter(t=>t.end>=today).sort((a,b)=>a.start.localeCompare(b.start))[0];
+  const ongoing=nxt&&nxt.start<=today;
+  const nxtTxt=nxt?(ongoing?'出差中':(Math.round((parse(nxt.start)-parse(today))/864e5))+'<small> 天後</small>'):'—';
+  $('kpis').innerHTML=`
+  <div class="kpi"><span>${year} 年出差</span><strong>${yt.length}<small> 趟</small></strong><em>&nbsp;</em></div>
+  <div class="kpi"><span>${year} 年出差天數</span><strong>${ydays.length}<small> 天</small></strong><em>${ydays.length-past?'已出差 '+past+' 天，預定 '+(ydays.length-past)+' 天':'&nbsp;'}</em></div>
+  <div class="kpi"><span>${km.slice(0,4)!==String(now.getFullYear())?km.slice(0,4)+' 年 ':''}${+km.slice(5)} 月</span><strong>${mk.length}<small> 天</small></strong><em class="${miss?'miss':''}">${miss?miss+' 天還沒填出動／結束時間':'&nbsp;'}</em></div>
+  <div class="kpi"><span>下一趟</span><strong>${nxtTxt}</strong><em>${nxt?esc(fmt(nxt.start)+' '+nxt.loc):'目前沒有排定'}</em></div>`;
+  $('cal').innerHTML=mode==='year'?yearCal(dm):monthCal(dm);
+  dayPanel();
+  const byM=Array.from({length:12},(_,i)=>ydays.filter(d=>+d.slice(5,7)===i+1).length);
+  const mx=Math.max(1,...byM);
+  const agg=key=>{const o={};for(const t of yt){const k=(t[key]||'').trim()||'未填';o[k]=o[k]||{n:0,d:0};o[k].n++;o[k].d+=spanDays(t).filter(d=>d.startsWith(ys)).length}return Object.entries(o).sort((a,b)=>b[1].d-a[1].d)};
+  const rank=arr=>{if(!arr.length)return '<p class="empty">這一年還沒有紀錄。</p>';const m=Math.max(...arr.map(a=>a[1].d));return arr.slice(0,8).map(([k,v])=>`<div class="bar"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="tr"><span class="fl" style="width:${v.d/m*100}%"></span></span><span class="v">${v.d} 天</span></div><div style="font-size:13px;color:var(--mute);margin:-4px 0 6px 5.1em">${v.n} 趟</div>`).join('')};
+  $('stats').innerHTML=`
+  <div><h2>${year} 每月出差天數</h2>${byM.map((v,i)=>`<div class="bar"><span class="k">${i+1} 月</span><span class="tr"><span class="fl" style="width:${v/mx*100}%"></span></span><span class="v">${v} 天</span></div>`).join('')}</div>
+  <div><h2>依地點／廠區</h2>${rank(agg('loc'))}</div>`;
+  const P=period(),q=$('q').value.trim().toLowerCase();
+  const rows=sorted().filter(t=>inP(t,P)).filter(t=>!q||[t.loc,t.cust,t.note,t.type].join(' ').toLowerCase().includes(q)).filter(t=>flt==='all'||(otTrip(t)>0&&(flt==='ot'||!t.forms.ot)));
+  $('ltitle').textContent=(mode==='year'?year+' 年':year+' 年 '+(month+1)+' 月')+'出差明細';
+  $('tb').innerHTML=rows.map(t=>{
+    const sd=spanDays(t),f=sd.filter(d=>done(t.times[d])).length,lack=sd.filter(d=>d<=today).some(d=>!done(t.times[d]));
+    return `<tr class="${t.end>=today?'up':''}"><td class="dt">${esc(fmt(t.start))}${t.end!==t.start?' – '+esc(fmt(t.end)):''}${t.start.slice(0,4)!==t.end.slice(0,4)?' <span class="tag">跨年</span>':''}</td><td class="n">${nDays(t)}</td><td>${esc(t.loc)}</td><td><span class="${lack?'miss':''}">${f}/${sd.length} 天已填</span></td><td>${(()=>{const st=t.start<=today,ot=otTrip(t);
+      let c=`<label class="ck ${st&&!t.forms.trip?'todo':''}"><input type="checkbox" data-c="trip" data-id="${esc(t.id)}" ${t.forms.trip?'checked':''}>出差單</label>`;
+      if(ot)c+=`<label class="ck ${st&&!t.forms.ot?'todo':''}"><input type="checkbox" data-c="ot" data-id="${esc(t.id)}" ${t.forms.ot?'checked':''}>加班單 <small>共 ${hfmt(ot/60)}</small></label><div class="otr">${otList(t).map(o=>`<div>${esc(fmt(o.d))}　${esc(o.s)}（${hfmt(o.h)}）${o.h>4?`<b class="ex">超過 4 h，多 ${hfmt(o.h-4)} 要申報</b>`:''}</div>`).join('')}</div>`;
+      if(t.car.on){const km=carKm(t.car);c+=`<label class="ck ${st&&!t.forms.car?'todo':''}"><input type="checkbox" data-c="car" data-id="${esc(t.id)}" ${t.forms.car?'checked':''}>里程申報 <small>${t.car.from==='home'||t.car.to==='home'?(t.car.from==='home'?'家':'公司')+'→現場→'+(t.car.to==='home'?'家':'公司')+'・':''}${km?km+' km・'+money(carFee(t.car)):'還沒有公里數'}</small></label><div class="mz">${esc(carText(t))}</div>`}
+      return c})()}</td><td class="nt">${esc(t.note)}${thumbs(t.id,true)}</td><td><button class="sm" data-e="${esc(t.id)}">編輯</button></td></tr>`}).join('');
+  $('lempty').hidden=!!rows.length;
+  for(const b of $('flt').children)b.setAttribute('aria-pressed',b.dataset.f===flt);
+  {const os=sorted().filter(t=>inP(t,P)&&otTrip(t)>0),h=os.reduce((s,t)=>s+otTrip(t),0)/60,td=os.filter(t=>!t.forms.ot).length;
+   $('otsum').hidden=flt==='all'||!os.length;
+   $('otsum').innerHTML=os.length?'這段期間 '+os.length+' 趟有加班，共 '+hfmt(h)+'，'+(td?'<b style="color:var(--brown)">還有 '+td+' 趟加班單沒報</b>':'加班單都報完了'):''}
+  {const cs=rows.filter(t=>t.car.on),km=cs.reduce((s,t)=>s+carKm(t.car),0),fee=cs.reduce((s,t)=>s+carFee(t.car),0),etc=cs.reduce((s,t)=>s+(ETC[t.id]||0),0);
+   $('carsum').hidden=!cs.length;$('carsum').innerHTML=cs.length?'自用車 '+cs.length+' 趟，共 '+(Math.round(km*10)/10)+' 公里，可申報 <b style="color:var(--brown)">'+money(fee)+'</b>'+(etc?'，ETC 約 <b style="color:var(--brown)">'+money(etc)+'</b>':''):''}
+  $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
+  $('csv2').textContent='下載'+(mode==='year'?year+' 年':(month+1)+' 月')+'出勤時間 CSV';
+  $('locs').innerHTML=[...new Set(trips.map(t=>t.loc).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  storeInfo();
+}
+
+function yearCal(dm){
+  let h='<div class="months">';
+  for(let m=0;m<12;m++){
+    const first=new Date(year,m,1),len=new Date(year,m+1,0).getDate();
+    let cnt=0,cells='';
+    for(let i=0;i<7;i++)cells+=`<span class="w">${WK[i]}</span>`;
+    for(let i=0;i<first.getDay();i++)cells+='<span></span>';
+    for(let d=1;d<=len;d++){
+      const k=year+'-'+pad(m+1)+'-'+pad(d),has=dm[k];if(has)cnt++;
+      const c=(has?(k>today?'f':'t'):'')+(k===today?' now':'')+(k===sel?' sel':'');
+      cells+=`<button type="button" class="d ${c}" data-d="${k}" aria-label="${m+1}月${d}日${has?'，出差：'+esc(has.map(t=>t.loc).join('、')):''}">${d}</button>`;
+    }
+    h+=`<div class="mo" style="animation-delay:${m*30}ms"><h3>${m+1} 月<i>${cnt?cnt+' 天':''}</i></h3><div class="gr">${cells}</div></div>`;
+  }
+  return h+'</div>';
+}
+
+function monthCal(dm){
+  const f=new Date(year,month,1),len=new Date(year,month+1,0).getDate(),lastDow=new Date(year,month,len).getDay();
+  const s=new Date(year,month,1-f.getDay()-7),e=new Date(year,month,len+(6-lastDow)+7);
+  let h='<div class="mg">';
+  for(let i=0;i<7;i++)h+=`<span class="w">${WK[i]}</span>`;
+  for(const d=new Date(s);d<=e;d.setDate(d.getDate()+1)){
+    const k=ymd(d),ts=dm[k],out=d.getMonth()!==month;
+    const tm=ts&&ts.map(t=>t.times[k]).find(x=>x&&(x.in||x.out));
+    const cls=['c',ts?(k>today?'f':'t'):'',out?'out':'',k===today?'now':'',k===sel?'sel':''].join(' ');
+    const num=d.getDate()===1||(k===ymd(s))?(d.getMonth()+1)+'/'+d.getDate():d.getDate();
+    let inner=`<span class="n">${num}</span>`;
+    if(ts){inner+=`<span class="l">${esc(ts.map(t=>t.loc).join('、'))}</span>`;
+      if(tm)inner+=`<span class="tm">${esc(tm.in||'--:--')}–${esc(tm.out||'--:--')}</span>`;
+      else if(k<=today)inner+='<span class="tm miss">未填時間</span>';}
+    h+=`<button type="button" class="${cls}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日${ts?'，出差：'+esc(ts.map(t=>t.loc).join('、')):''}">${inner}</button>`;
+  }
+  return h+'</div>';
+}
+
+function dayPanel(){
+  const ts=trips.filter(t=>t.start<=sel&&t.end>=sel),d=parse(sel);
+  let h=`<h2>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）${sel===today?'<span class="tag">今天</span>':''}</h2>`;
+  h+=ts.length?ts.map(t=>{const x=t.times[sel]||{};
+    return `<div class="trip"><p class="loc">${esc(t.loc)}</p><p class="sub">${esc(fmt(t.start))}–${esc(fmt(t.end))}，共 ${nDays(t)} 天</p>
+    <dl class="wt"><div><dt>出動</dt><dd>${esc(x.in||'—')}</dd></div><div><dt>結束</dt><dd>${esc(x.out||'—')}</dd></div></dl>
+    ${otRange(x)?`<p class="note" style="color:var(--brown);font-weight:600">加班單：${esc(otRange(x))}（${hfmt(otMin(x)/60)}）${otMin(x)>240?`<br>超過 4 h，多 ${hfmt(otMin(x)/60-4)} 要申報`:''}</p>`:''}${t.car.on?`<p class="note">自用車 ${carKm(t.car)||'—'} km${carKm(t.car)?'，可申報 '+money(carFee(t.car)):''}。${esc(carText(t))}</p>`:''}${t.note?`<p class="note">${esc(t.note)}</p>`:''}${thumbs(t.id,false)}<button class="sm" data-e="${esc(t.id)}" style="margin-top:10px">編輯這趟</button></div>`}).join(''):'<p class="empty">這天沒有出差。</p>';
+  $('day').innerHTML=h;
+}
+
+/* ---------- 編輯頁 ---------- */
+function navTo(h){try{if(decodeURIComponent(location.hash.slice(1))!==h)location.hash=h}catch(e){}route(h)}
+function route(hArg){
+  const h=hArg!=null?hArg:decodeURIComponent(location.hash.slice(1));
+  $('pv').hidden=true;
+  if(h.startsWith('edit-')){const id=h.slice(5);if(editId!==id)openEdit(id)}
+  else{const v=h==='list'?'list':h==='set'?'set':'ov',chg=v!==view||!$('ev').hidden;view=v;editId=null;isNew=false;$('ev').hidden=true;$('mv').hidden=false;
+    $('ov').hidden=v!=='ov';$('lv').hidden=v!=='list';$('sv').hidden=v!=='set';
+    for(const[a,w]of[['tov','ov'],['tlv','list'],['tsv','set']])if(v===w)$(a).setAttribute('aria-current','page');else $(a).removeAttribute('aria-current');
+    if(v==='set')fillSet();
+    render();
+    if(chg){scrollTo(0,0);const el=v==='ov'?$('ov'):v==='list'?$('lv'):$('sv');el.classList.remove('viewin');void el.offsetWidth;el.classList.add('viewin')}}
+}
+for(const b of document.querySelectorAll('.tabs [data-v]'))b.onclick=()=>navTo(b.dataset.v==='ov'?'':b.dataset.v);
+function openEdit(id){
+  const t=trips.find(x=>x.id===id);
+  $('mv').hidden=true;$('pv').hidden=true;$('ev').hidden=false;scrollTo(0,0);
+  if(!t){editId=null;$('etitle').textContent='找不到這筆紀錄';$('ef').hidden=true;return}
+  $('ef').hidden=false;editId=id;draft=JSON.parse(JSON.stringify(t.times||{}));
+  $('etitle').textContent=isNew?'新增出差':'編輯：'+fmt(t.start)+(t.end!==t.start?'–'+fmt(t.end):'')+' '+t.loc;
+  $('edel').hidden=isNew;
+  $('es').value=t.start;$('ee').value=t.end;$('el').value=t.loc;$('en').value=t.note;
+  $('ecar').checked=t.car.on;$('ekm').value=t.car.km||'';$('ekb').value=t.car.kb||'';
+  $('ekb').dataset.auto=t.car.kb===t.car.km&&t.car.from===t.car.to?'1':'0';
+  $('ehwg').value=t.car.hw_go==null?'':t.car.hw_go;$('ehwb').value=t.car.hw_back==null?'':t.car.hw_back;
+  $('ehwb').dataset.auto=(t.car.hw_back==null||t.car.hw_back===t.car.hw_go)&&t.car.from===t.car.to?'1':'0';
+  $('ecn').value=t.car.n||1;$('efrom').value=t.car.from;$('eto').value=t.car.to;carUI();
+  eDays();drawImgs();
+}
+function eDays(){
+  const s=$('es').value,e=$('ee').value;
+  if(s&&e&&e>=s){
+    $('edays').innerHTML='共 <b>'+nDays({start:s,end:e})+'</b> 天';
+    const ov=trips.filter(t=>t.id!==editId&&t.start<=e&&t.end>=s);
+    $('ewarn').textContent=ov.length?'注意：與 '+ov.map(t=>fmt(t.start)+' '+t.loc).join('、')+' 的日期重疊':'';
+    timeRows(spanDays({start:s,end:e}));
+  }else{$('edays').textContent=s&&e?'回程日不能早於出發日':'';$('ewarn').textContent='';$('etimes').innerHTML=''}
+  carUI();
+}
+function timeRows(ds){
+  $('etimes').innerHTML=ds.map(k=>{const x=draft[k]||{},d=parse(k);
+    return `<div class="wrow"><b class="${k>today?'fu':''}">${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）</b><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:30" data-k="${k}" data-f="in" value="${esc(x.in||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日出動時間"><input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="17:30" data-k="${k}" data-f="out" value="${esc(x.out||'')}" aria-label="${d.getMonth()+1}月${d.getDate()}日結束時間"></div>`}).join('');
+}
+$('etimes').oninput=e=>{const i=e.target.closest('input[data-k]');if(!i)return;const k=i.dataset.k;
+  const x=draft[k]=draft[k]||{in:'',out:''};x[i.dataset.f]=normT(i.value)};
+$('etimes').addEventListener('change',e=>{const i=e.target.closest('input[data-k]');if(!i)return;const v=normT(i.value);
+  if(i.value.trim()&&!v)toast('時間請用 24 小時制，例如 0830 或 17:30',null);i.value=v;
+  const x=draft[i.dataset.k]=draft[i.dataset.k]||{in:'',out:''};x[i.dataset.f]=v});
+function normT(v){v=String(v).trim().replace(/[：.．]/g,':');let h,m;
+  if(/^\d{1,2}:\d{1,2}$/.test(v))[h,m]=v.split(':').map(Number);
+  else if(/^\d{3,4}$/.test(v)){h=+v.slice(0,-2);m=+v.slice(-2)}
+  else if(/^\d{1,2}$/.test(v)){h=+v;m=0}
+  else return '';
+  return h<24&&m<60?pad(h)+':'+pad(m):''}
+$('fillall').onclick=()=>{const s=$('es').value,e=$('ee').value;if(!s||!e||e<s)return;const ds=spanDays({start:s,end:e}),f=draft[ds[0]];
+  if(!f||!(f.in||f.out)){toast('先填第一天的出動／結束時間',null);return}
+  ds.forEach(k=>draft[k]={in:f.in,out:f.out});timeRows(ds);toast('已套用到 '+ds.length+' 天',null)};
+$('es').onchange=()=>{if(!$('ee').value||$('ee').value<$('es').value)$('ee').value=$('es').value;eDays()};
+$('ee').onchange=eDays;
+const goMain=()=>{if(isNew){trips=trips.filter(t=>t.id!==editId);delete IMGS[editId];isNew=false;ETC=etcFees(trips);save()}navTo(view==='list'?'list':'')};
+function draftCar(){return{on:$('ecar').checked,km:+$('ekm').value||0,kb:$('ekb').value===''?null:+$('ekb').value||0,
+  hw_go:$('ehwg').value===''?null:+$('ehwg').value||0,hw_back:$('ehwb').value===''?null:+$('ehwb').value||0,
+  n:Math.max(1,parseInt($('ecn').value)||1),from:$('efrom').value,to:$('eto').value}}
+function carUI(){const on=$('ecar').checked;$('carbox').hidden=!on;if(!on)return;
+  const c=clean({id:editId||'x',start:$('es').value||today,end:$('ee').value||today,loc:$('el').value,car:draftCar()}).car;
+  $('efee').innerHTML=(c.km||c.kb)?'來回共 '+carKm(c)+' 公里，可申報 <b>'+money(carFee(c))+'</b>':'填了公里數就會算申報金額';
+  /* ETC 預覽：把這趟草稿代入全部紀錄一起算（同日多趟共用免費里程） */
+  const s=$('es').value,e=$('ee').value;
+  if(hwFilled(c)&&s&&e&&e>=s){
+    const draftTrip=clean({id:editId||'draft',start:s,end:e,loc:$('el').value.trim()||'現場',car:draftCar()});
+    const list=trips.filter(t=>t.id!==editId).concat(draftTrip);
+    $('emz').innerHTML='國道共 '+hwTotal(c)+' km，ETC 估計 <b>'+money(etcFees(list)[draftTrip.id]||0)+'</b>（每天前 '+(+SET.etc_free||0)+' 公里免費，同日多趟一起算，實際以帳單為準）';
+  }else $('emz').innerHTML='填國道公里就會估 ETC；沒走國道填 0。';
+  const L=$('el').value.trim();$('emap').href=dirUrl(place($('efrom').value),L);$('emap2').href=dirUrl(L,place($('eto').value))}
+$('efrom').onchange=$('eto').onchange=()=>{if($('efrom').value!==$('eto').value){$('ekb').dataset.auto='0';$('ehwb').dataset.auto='0'}carUI()};
+$('ecar').onchange=carUI;
+$('ekm').oninput=()=>{if($('ekb').dataset.auto!=='0')$('ekb').value=$('ekm').value;carUI()};
+$('ekb').oninput=()=>{$('ekb').dataset.auto='0';carUI()};
+$('ehwg').oninput=()=>{if($('ehwb').dataset.auto!=='0')$('ehwb').value=$('ehwg').value;carUI()};
+$('ehwb').oninput=()=>{$('ehwb').dataset.auto='0';carUI()};
+$('ecn').oninput=carUI;$('el').addEventListener('input',carUI);
+$('en').addEventListener('input',()=>{if(!$('ecar').checked&&/自己的車|自用車/.test($('en').value)){$('ecar').checked=true;carUI()}});
+$('back').onclick=goMain;$('ecancel').onclick=goMain;
+$('ef').onsubmit=e=>{e.preventDefault();
+  const s=$('es').value,en=$('ee').value;if(!s||!en||en<s){eDays();return}
+  const t0=trips.find(t=>t.id===editId);if(!t0)return;
+  const span=new Set(spanDays({start:s,end:en})),times={};
+  for(const[k,v]of Object.entries(draft))if(span.has(k))times[k]=v;
+  for(const k of span){const x=times[k]||{};times[k]={in:x.in||'08:30',out:x.out||'17:30'}}
+  const t=clean({...t0,start:s,end:en,loc:$('el').value.trim(),note:$('en').value.trim(),times,car:draftCar()});
+  const wasNew=isNew;isNew=false;
+  put(t);sel=span.has(sel)?sel:s;year=+s.slice(0,4);month=+s.slice(5,7)-1;goMain();toast(wasNew?'已新增紀錄':'已更新紀錄',null)};
+$('edel').onclick=()=>{const t=trips.find(t=>t.id===editId);if(!t)return;
+  ask('要刪除 '+fmt(t.start)+'–'+fmt(t.end)+' '+t.loc+' 這筆紀錄嗎？','刪除',()=>{
+    lastDel={trip:t,imgs:IMGS[t.id]?IMGS[t.id].slice():null};
+    delete IMGS[t.id];del(t.id);goMain();toast('已刪除一筆紀錄',true)})};
+$('undo').onclick=()=>{if(lastDel){if(lastDel.imgs)IMGS[lastDel.trip.id]=lastDel.imgs;put(lastDel.trip);lastDel=null}$('toast').classList.remove('on')};
+$('add').onclick=()=>{const id='tl'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  trips.push(clean({id,start:sel||today,end:sel||today,loc:'',car:{from:'company',to:'company'}}));isNew=true;editId=null;navTo('edit-'+id)};
+
+/* ---------- 設定 ---------- */
+function fillSet(){$('shome').value=SET.home||'';$('scomp').value=SET.company||'';$('srate').value=SET.kmrate??7;$('efr').value=SET.etc_free??20;$('ert').value=SET.etc_rate??1.2;$('elr').value=SET.etc_long_rate??0.9;$('elk').value=SET.etc_long_km??200;$('elkm2').textContent=SET.etc_long_km??200;storeInfo()}
+$('sf').onsubmit=e=>{e.preventDefault();
+  SET={home:$('shome').value.trim(),company:$('scomp').value.trim(),kmrate:+$('srate').value||0,etc_free:+$('efr').value||0,etc_rate:+$('ert').value||0,etc_long_rate:+$('elr').value||0,etc_long_km:+$('elk').value||0};
+  ETC=etcFees(trips);if(save())toast('設定已儲存',null);fillSet();render()};
+
+/* ---------- 附圖：壓縮後存 localStorage ---------- */
+function thumbs(id,small){const l=IMGS[id]||[];return l.length?`<div class="imgs${small?' sm':''}">${l.map((src,i)=>`<button type="button" class="thumb" data-thumb data-tid="${esc(id)}" data-idx="${i}" aria-label="看附圖"><img src="${esc(src)}" loading="lazy" alt="附圖"></button>`).join('')}</div>`:''}
+function drawImgs(){const l=IMGS[editId]||[];
+  $('eimgs').innerHTML=l.map((src,i)=>`<span class="im"><button type="button" class="thumb" data-thumb data-tid="${esc(editId)}" data-idx="${i}" aria-label="看附圖"><img src="${esc(src)}" alt="附圖"></button><button type="button" class="x" data-rm="${i}" aria-label="刪除這張">✕</button></span>`).join('')}
+async function shrinkToDataURL(f){
+  let bmp;
+  try{bmp=await createImageBitmap(f)}catch(e){
+    bmp=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(f)})}
+  const w0=bmp.width,h0=bmp.height;
+  for(const[maxSide,q]of[[1280,.82],[1024,.74],[800,.66]]){
+    const k=Math.min(1,maxSide/Math.max(w0,h0));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w0*k));c.height=Math.max(1,Math.round(h0*k));
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',q);
+    if(url.length<450000||maxSide===800)return url;
+  }
+}
+async function upload(files){const id=editId;if(!id)return;
+  for(const f of files){if(!f||!/^image\//.test(f.type)){toast('只能附圖片',null);continue}
+    $('eimgmsg').textContent='處理圖片中…';
+    try{
+      const url=await shrinkToDataURL(f);
+      (IMGS[id]=IMGS[id]||[]).push(url);
+      if(!save()){IMGS[id].pop();if(!IMGS[id].length)delete IMGS[id]}
+      else toast('已附上圖片'+(isNew?'（記得按儲存）':''),null);
+      drawImgs();render();
+    }catch(e){toast('附圖失敗：這張圖讀不了',null)}}
+  $('eimgmsg').textContent='電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器，空間有限，請定期匯出備份。'}
+$('efile').onchange=e=>{upload([...e.target.files]);e.target.value=''};
+document.addEventListener('paste',e=>{if($('ev').hidden||!editId)return;
+  const fs=[...(e.clipboardData||{}).items||[]].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile());
+  if(fs.length){e.preventDefault();upload(fs)}});
+$('eimgs').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;e.preventDefault();
+  ask('刪除這張圖片？','刪除',()=>{const l=IMGS[editId]||[];l.splice(+b.dataset.rm,1);if(!l.length)delete IMGS[editId];save();drawImgs();render();toast('已刪除圖片',null)})};
+$('imgclose').onclick=()=>$('imgdlg').close();
+
+/* ---------- 確認對話框 ---------- */
+function ask(msg,okLabel,cb){$('dmsg').textContent=msg;$('dok').textContent=okLabel;confirmCb=cb;$('dlg').showModal()}
+$('dno').onclick=()=>{confirmCb=null;$('dlg').close()};
+$('dok').onclick=()=>{$('dlg').close();const cb=confirmCb;confirmCb=null;if(cb)cb()};
+
+/* ---------- 匯出：CSV / 備份 JSON ---------- */
+function download(name,content,type){
+  const blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const toCsv=rows=>'\uFEFF'+rows.map(r=>r.map(csvq).join(',')).join('\r\n');
+$('csv1').onclick=()=>{const P=period();
+  const rows=[['出發日','回程日','天數','地點','自用車路線','自用車來回公里','里程申報費用','國道公里（來回）','ETC估計','里程申報','出差單','加班時段','加班時數','超過4h要申報','加班單','備註']]
+    .concat(sorted().filter(t=>inP(t,P)).map(t=>{const ot=otTrip(t);return[t.start,t.end,nDays(t),t.loc,t.car.on?(t.car.from==='home'?'家裡':'公司')+'→'+(t.car.to==='home'?'家裡':'公司'):'',t.car.on?carKm(t.car):'',t.car.on?carFee(t.car):'',hwFilled(t.car)?hwTotal(t.car):'',t.car.on&&ETC[t.id]!=null?ETC[t.id]:'',t.car.on?(t.forms.car?'已填':'未填'):'',t.forms.trip?'已填':'未填',otList(t).map(o=>fmt(o.d)+' '+o.s).join('；'),ot?Math.round(ot/6)/10:'',(()=>{const e=otList(t).reduce((s,o)=>s+Math.max(0,o.h-4),0);return e?Math.round(e*10)/10:''})(),ot?(t.forms.ot?'已填':'未填'):'',t.note]}));
+  download('出差明細_'+P[0]+'_'+P[1]+'.csv',toCsv(rows),'text/csv;charset=utf-8');
+  toast('已下載出差明細 CSV，可用 Excel 開',null)};
+$('csv2').onclick=()=>{const[a,b]=period(),rows=[];
+  for(const t of trips)for(const d of spanDays(t))if(d>=a&&d<=b){const x=t.times[d]||{};rows.push([d,WK[parse(d).getDay()],t.loc,x.in||'',x.out||''])}
+  rows.sort((p,q)=>p[0].localeCompare(q[0]));
+  download('出勤時間_'+a+'_'+b+'.csv',toCsv([['日期','星期','地點','出動','結束']].concat(rows)),'text/csv;charset=utf-8');
+  toast('已下載 '+rows.length+' 天出勤時間 CSV',null)};
+$('bkout').onclick=()=>{
+  download('個人出差紀錄備份_'+today+'.json',JSON.stringify({app:'personal-trip',v:1,exportedAt:new Date().toISOString(),trips,settings:SET,imgs:IMGS},null,1),'application/json');
+  toast('備份已匯出（'+trips.length+' 筆紀錄）',null)};
+$('bkinfile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    const arr=Array.isArray(j)?j:j.trips;
+    if(!Array.isArray(arr))throw new Error('格式不對');
+    const cleanTrips=arr.filter(t=>t&&t.id&&/^\d{4}-\d\d-\d\d$/.test(t.start)&&/^\d{4}-\d\d-\d\d$/.test(t.end)).map(clean);
+    const imgs={};
+    if(j.imgs&&typeof j.imgs==='object')for(const[k,v]of Object.entries(j.imgs))
+      if(Array.isArray(v)){const a=v.filter(s=>typeof s==='string'&&IMG_RE.test(s));if(a.length)imgs[k]=a}
+    pendingImport={trips:cleanTrips,settings:{...DEFSET,...(j.settings||{})},imgs};
+    ask('匯入會取代目前這台裝置的全部紀錄（目前 '+trips.length+' 筆 → 備份檔 '+cleanTrips.length+' 筆）。確定匯入？','匯入並取代',()=>{
+      trips=pendingImport.trips;SET=pendingImport.settings;IMGS=pendingImport.imgs;pendingImport=null;
+      ETC=etcFees(trips);
+      if(save())toast('匯入完成，共 '+trips.length+' 筆',null);
+      fillSet();render()});
+  }catch(err){toast('匯入失敗：這不是有效的備份檔',null)}};
+$('clearall').onclick=()=>{
+  if(!trips.length){toast('目前沒有紀錄',null);return}
+  ask('清除全部 '+trips.length+' 筆紀錄和附圖？設定會保留。清除前建議先匯出備份。','全部清除',()=>{
+    trips=[];IMGS={};ETC={};save();render();toast('已清除全部紀錄',null)})};
+
+/* ---------- 列印報表 ---------- */
+function renderPrint(a,z){
+  printRange=[a,z];
+  const rows=trips.filter(t=>a<=t.start&&t.start<=z).sort((x,y)=>x.start.localeCompare(y.start)||x.id.localeCompare(y.id));
+  const dstr=s=>{const d=parse(s);return(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
+  const tot={km:0,fee:0,etc:0,car:0,days:0};
+  let h='<h1>出差紀錄　'+esc(a)+' ～ '+esc(z)+'</h1>';
+  h+='<p class="meta">家裡：'+esc(SET.home||'—')+'　　公司：'+esc(SET.company||'—')+'　　里程每公里 '+rate()+' 元；ETC 為依國道公里估計，實際以帳單為準。</p><hr>';
+  if(!rows.length)h+='<p>這段期間沒有出差紀錄。</p>';
+  for(const t of rows){
+    const days=spanDays(t);tot.days+=days.length;
+    h+='<div class="ptrip"><h3>'+esc(dstr(t.start)+(t.end!==t.start?' ～ '+dstr(t.end):'')+(days.length>1?'　'+days.length+' 天':''))+'　'+esc(t.loc||'（未填地點）')+'</h3>';
+    const tt=Object.entries(t.times).sort().filter(([,v])=>v.in||v.out)
+      .map(([d,v])=>fmt(d)+' '+(v.in||'')+'～'+(v.out||'')).join('、');
+    if(tt)h+='<div class="kv"><b>出勤時間</b><span>'+esc(tt)+'</span></div>';
+    const ot=otTrip(t);
+    if(ot)h+='<div class="kv"><b>加班</b><span>'+esc(otList(t).map(o=>fmt(o.d)+' '+o.s+'（'+hfmt(o.h)+'）'+(o.h>4?'，超過 4 h 多 '+hfmt(o.h-4)+' 要申報':'')).join('；'))+'，共 '+hfmt(ot/60)+'</span></div>';
+    if(t.car.on){
+      tot.car++;const km=carKm(t.car),fee=carFee(t.car),e=ETC[t.id];
+      tot.km+=km;tot.fee+=fee;tot.etc+=e||0;
+      const fr=t.car.from==='home'?'家':'公司',to=t.car.to==='home'?'家':'公司';
+      h+='<div class="kv"><b>自用車</b><span>'+fr+' → 現場 → '+to+'　去程 '+t.car.km+' km／回程 '+t.car.kb+' km'+(t.car.n>1?' × '+t.car.n+' 次':'')+'　＝ 共 '+km+' km</span></div>';
+      h+='<div class="kv"><b>里程金額</b><span>'+money(fee)+'（'+km+' km × '+rate()+' 元）</span></div>';
+      h+='<div class="kv"><b>ETC 估計</b><span>'+(hwFilled(t.car)?money(e||0)+'（國道 '+hwTotal(t.car)+' km）':'未填國道公里，未估')+'</span></div>';
+    }else h+='<div class="kv"><b>交通</b><span>沒有開自己的車</span></div>';
+    h+='<div class="kv"><b>單據</b><span>出差單 '+(t.forms.trip?'已填':'未填')+(ot?'；加班單 '+(t.forms.ot?'已填':'未填'):'')+(t.car.on?'；里程申報 '+(t.forms.car?'已填':'未填'):'')+'</span></div>';
+    if(t.note)h+='<div class="kv"><b>備註</b><span style="white-space:pre-line">'+esc(t.note)+'</span></div>';
+    const ims=IMGS[t.id]||[];
+    if(ims.length)h+='<div class="kv"><b>附圖</b><span>'+ims.length+' 張</span></div><div class="pimgs">'+ims.map(src=>'<img src="'+esc(src)+'" alt="附圖">').join('')+'</div>';
+    h+='</div>';
+  }
+  h+='<div class="tot"><h3>合計</h3>'
+    +'<div class="kv"><b>出差筆數</b><span>'+rows.length+' 筆（共 '+tot.days+' 天）</span></div>'
+    +'<div class="kv"><b>自用車</b><span>'+tot.car+' 趟，共 '+(Math.round(tot.km*10)/10)+' km</span></div>'
+    +'<div class="kv"><b>里程金額</b><span>'+money(tot.fee)+'</span></div>'
+    +'<div class="kv"><b>ETC 估計</b><span>'+money(tot.etc)+'</span></div>'
+    +'<div class="kv"><b>里程＋ETC</b><span>'+money(tot.fee+tot.etc)+'</span></div></div>';
+  $('psheet').innerHTML=h;
+}
+$('pdfbtn').onclick=()=>{const[a,z]=period();$('pdfa').value=a;$('pdfz').value=z;$('pdfdlg').showModal()};
+$('pdfgo').onclick=()=>{const a=$('pdfa').value,z=$('pdfz').value;
+  if(!a||!z||z<a){toast('日期不對',null);return}
+  $('pdfdlg').close();renderPrint(a,z);
+  $('mv').hidden=true;$('ev').hidden=true;$('pv').hidden=false;scrollTo(0,0)};
+$('pback').onclick=()=>{$('pv').hidden=true;$('mv').hidden=false;render()};
+addEventListener('beforeprint',()=>{const[a,z]=printRange||period();renderPrint(a,z)});
+
+/* ---------- 主畫面操作 ---------- */
+const setMode=m=>{mode=m;try{localStorage.setItem(LM,m)}catch(e){}if(m==='month'){const d=parse(sel);year=d.getFullYear();month=d.getMonth()}render()};
+$('my').onclick=()=>setMode('year');$('mm').onclick=()=>setMode('month');
+const step=n=>{if(mode==='year')year+=n;else{month+=n;if(month<0){month=11;year--}if(month>11){month=0;year++}}render()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('tod').onclick=()=>{year=now.getFullYear();month=now.getMonth();sel=today;render()};
+$('q').oninput=render;
+$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;render()}};
+$('tb').onchange=e=>{const c=e.target.closest('input[data-c]');if(!c)return;const t=trips.find(x=>x.id===c.dataset.id);if(!t)return;
+  put(clean({...t,forms:{...t.forms,[c.dataset.c]:c.checked}}));toast(({ot:'加班單',trip:'出差單',car:'里程申報'}[c.dataset.c])+(c.checked?'已勾選':'已取消勾選'),null)};
+$('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=b.dataset.d;render();
+  if(matchMedia('(max-width:980px)').matches)$('day').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('cal').onmousemove=e=>{const b=e.target.closest('.d'),tip=$('tip');
+  const ts=b?trips.filter(t=>t.start<=b.dataset.d&&t.end>=b.dataset.d):[];
+  if(!ts.length){tip.style.display='none';return}
+  tip.textContent=ts.map(t=>{const x=t.times[b.dataset.d];return t.loc+(x&&(x.in||x.out)?'  '+(x.in||'--:--')+'–'+(x.out||'--:--'):'')}).join('\n');
+  tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-250)+'px';tip.style.top=(e.clientY+14)+'px'};
+$('cal').onmouseleave=()=>{$('tip').style.display='none'};
+document.addEventListener('click',e=>{
+  const th=e.target.closest('[data-thumb]');
+  if(th){const src=(IMGS[th.dataset.tid]||[])[+th.dataset.idx];if(src){$('imgbig').src=src;$('imgdlg').showModal()}return}
+  const b=e.target.closest('[data-e]');if(b)navTo('edit-'+b.dataset.e)});
+addEventListener('hashchange',()=>route());
+function toast(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?7000:2800)}
+
+/* ---------- 開頁 ---------- */
+load();
+route();
+}
+</script>
+</body>
+</html>
