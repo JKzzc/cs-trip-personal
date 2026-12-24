@@ -95,7 +95,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
-.welcome{margin-bottom:22px}
+.welcome{margin-top:4px}
 .welcome ol{margin:8px 0 4px;padding-left:1.4em}
 .welcome li{margin:4px 0}
 .months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px}
@@ -136,14 +136,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div id="ov">
 <section class="band"><div class="wrap main">
   <div>
-    <div class="panel welcome" id="welcome" hidden>
-      <h2 style="margin-bottom:4px">第一次使用</h2>
-      <ol>
-        <li>到「設定」填家裡／公司地址（查距離、算里程會用到）。</li>
-        <li>按「＋ 新增出差」，填日期、地點、上下班時間；開自己的車就勾起來填公里數。</li>
-        <li>紀錄只存在這台裝置的瀏覽器，不會上傳。換手機或清瀏覽器資料前，先到「設定」匯出備份。</li>
-      </ol>
-    </div>
     <div id="cal"></div>
     <div class="legend"><span><i style="background:var(--ora)"></i>已出差</span><span><i style="background:var(--orasoft)"></i>預定出差</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>今天</span><span>點日期看當天地點和出動／結束時間</span></div>
   </div>
@@ -160,6 +152,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(max-width:700px){.stats{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap stats" id="stats"></div></section>
+<section class="band" style="padding-top:0" id="welcomeSec" hidden><div class="wrap">
+  <div class="panel welcome" id="welcome">
+    <h2 style="margin-bottom:4px">第一次使用</h2>
+    <ol>
+      <li>到「設定」填家裡／公司地址（查距離、算里程會用到）。</li>
+      <li>按「＋ 新增出差」，填日期、地點、上下班時間；開自己的車就勾起來填公里數。</li>
+      <li>紀錄只存在這台裝置的瀏覽器，不會上傳。換手機或清瀏覽器資料前，先到「設定」匯出備份。</li>
+    </ol>
+  </div>
+</div></section>
 </div>
 
 <style>
@@ -218,7 +220,8 @@ td:last-child{white-space:nowrap}
 <style>
 .sv{max-width:760px}
 .sv label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
-.sv input{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.sv input{width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.three>div{min-width:0}
 .sv .hint{color:var(--mute);font-size:14px;margin:6px 0 0}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .dataacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
@@ -258,11 +261,14 @@ td:last-child{white-space:nowrap}
 <style>
 .ew{max-width:760px}
 .ew .panel label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-.ew .panel input,.ew .panel select,.ew .panel textarea{width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.ew .panel input,.ew .panel select,.ew .panel textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+input[type=date]{min-width:0;max-width:100%}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .ew .panel textarea{min-height:72px;resize:vertical}
 .ew h1{margin:18px 0 18px}
 .ew h3{font-size:18px;margin:26px 0 2px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two>div{min-width:0}
 .days{font-size:15px;color:var(--mute);margin:10px 0 0}.days b{color:var(--brown);font-size:20px}
 .warn{color:var(--brown);font-size:14px;margin:6px 0 0}
 .hint{color:var(--mute);font-size:14px;margin:0 0 10px}
@@ -276,13 +282,17 @@ td:last-child{white-space:nowrap}
 .ew .panel input[type=checkbox]{width:22px;height:22px;min-height:22px;margin:0;accent-color:var(--ora);flex:none}
 .ew a{color:var(--brown);font-weight:600;display:inline-flex;align-items:center;min-height:38px}
 .acts{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.acts .pri{flex:1}.acts .del{margin-left:auto;border-color:var(--danger);color:var(--danger)}
-@media(max-width:600px){.wrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}.wrow b{grid-column:1/-1}.whead{display:none}}
+@media(max-width:600px){.wrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:4px}.wrow b{grid-column:1/-1}.whead{display:none}
+/* iOS Safari 的 date input 有內建最小寬度，兩欄並排會撐出格子，手機改上下排 */
+.two.dates{grid-template-columns:minmax(0,1fr);gap:0}
+.ew .panel input[type=date]{-webkit-appearance:none;appearance:none;font-size:16px;padding:8px 10px}
+.two{gap:8px}.ew .panel input,.ew .panel select{padding:8px 8px}}
 </style>
 <section class="band" id="ev" hidden><div class="wrap ew">
   <button type="button" id="back">‹ 回到紀錄</button>
   <h1 id="etitle">編輯出差</h1>
   <form class="panel" id="ef" autocomplete="off">
-    <div class="two">
+    <div class="two dates">
       <div><label for="es">出發日</label><input type="date" id="es" required></div>
       <div><label for="ee">回程日</label><input type="date" id="ee" required></div>
     </div>
@@ -489,7 +499,7 @@ function del(id){trips=trips.filter(x=>x.id!==id);ETC=etcFees(trips);save();rend
 function render(){
   $('my').setAttribute('aria-pressed',mode==='year');$('mm').setAttribute('aria-pressed',mode==='month');
   $('yr').textContent=mode==='year'?year:year+' 年 '+(month+1)+' 月';
-  $('welcome').hidden=trips.length>0;
+  $('welcomeSec').hidden=trips.length>0;
   const dm=dayMap(),ys=year+'-',yt=trips.filter(t=>inP(t,[year+'-01-01',year+'-12-31']));
   const ydays=Object.keys(dm).filter(d=>d.startsWith(ys));
   const past=ydays.filter(d=>d<=today).length;
