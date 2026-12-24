@@ -18,7 +18,9 @@
 --bg:#2c1e12;--sea:#402c1a;--ink:#f4e8d2;
 --mute:#d3ba93;--line:#5f4630;--brown:#e8b478;
 --ora:#d29a3c;--orasoft:#5e4125;--oink:#261708;--softink:#f7e5c4;
---card:#3a2a1b;--danger:#ffa08d}
+--card:#3a2a1b;--danger:#ffa08d;
+/* 台積電＝黃銅金，非台積電＝鼠尾草綠；soft 是預定（未來）用的淡色版 */
+--oth:#8fae7e;--othsoft:#43543a;--othink:#17230f;--othsoftink:#e2efdb}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Overpass","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
 padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -36,6 +38,8 @@ button.ic{width:44px;padding:0}
 button.danger{border-color:var(--danger);color:var(--danger)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--ora);outline-offset:2px}
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--sea);white-space:nowrap;font-weight:500;vertical-align:middle}
+.tag.tsmc{background:var(--ora);color:var(--oink);font-weight:700}
+.tag.oth{background:var(--oth);color:var(--othink);font-weight:700}
 .empty{color:var(--mute);font-size:15px}
 .panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
 .note{color:var(--mute);font-size:14px}
@@ -210,7 +214,8 @@ td:last-child{white-space:nowrap}
 @media(max-width:900px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
 <section class="band" id="lv" hidden><div class="wrap">
-  <div class="lh"><h2 id="ltitle">出差明細</h2><div class="seg" id="flt" role="group" aria-label="篩選"><button type="button" data-f="all">全部</button><button type="button" data-f="ot">有加班</button><button type="button" data-f="ottodo">加班未報</button></div><input type="search" id="q" placeholder="搜尋地點、備註" aria-label="搜尋"></div>
+  <div class="lh"><h2 id="ltitle">出差明細</h2><div class="seg" id="cflt" role="group" aria-label="台積電篩選"><button type="button" data-cf="all">全部</button><button type="button" data-cf="tsmc">台積電</button><button type="button" data-cf="other">非台積電</button></div><div class="seg" id="flt" role="group" aria-label="篩選"><button type="button" data-f="all">全部</button><button type="button" data-f="ot">有加班</button><button type="button" data-f="ottodo">加班未報</button></div><input type="search" id="q" placeholder="搜尋地點、備註" aria-label="搜尋"></div>
+  <p id="csum" style="margin:0 0 12px;font-size:15px" hidden></p>
   <p id="otsum" style="margin:0 0 12px;font-size:15px" hidden></p>
   <p id="carsum" style="margin:0 0 12px;font-size:15px" hidden></p>
   <div class="scroll"><table class="stack"><thead><tr><th>日期</th><th class="n">天數</th><th>地點／廠區</th><th>出動時間</th><th>單據</th><th>備註</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -225,7 +230,7 @@ td:last-child{white-space:nowrap}
     <h3 style="margin-top:0">列印／存 PDF</h3>
     <label for="pdfa" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">從</label><input type="date" id="pdfa" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
     <label for="pdfz" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">到</label><input type="date" id="pdfz" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
-    <p class="note">會產生一份申報用報表：每筆列日期、地點、出勤時間、公里、里程金額、ETC、備註和附圖，最後有合計。用瀏覽器列印功能存成 PDF 或印出來。</p>
+    <p class="note">會產生一份申報用報表：每筆列日期、地點、出勤時間、公里、里程金額、ETC、備註和附圖，最後有合計。報表會跟著明細目前的台積電／非台積電篩選，只列篩選到的紀錄。用瀏覽器列印功能存成 PDF 或印出來。</p>
     <div class="acts"><button type="button" class="pri" id="pdfgo">產生報表</button><button value="no">取消</button></div>
   </form></dialog>
 </div></section>
@@ -433,7 +438,7 @@ let SET={...DEFSET},trips=[],IMGS={},ETC={};
 const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
 const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const now=new Date();
-let year=now.getFullYear(),month=now.getMonth(),sel=today,lastDel=null,toastT,editId=null,draft={},view='ov',flt='all',isNew=false,confirmCb=null,pendingImport=null,printRange=null;
+let year=now.getFullYear(),month=now.getMonth(),sel=today,lastDel=null,toastT,editId=null,draft={},view='ov',flt='all',custFlt='all',isNew=false,confirmCb=null,pendingImport=null,printRange=null;
 let mode='year';try{mode=localStorage.getItem(LM)==='month'?'month':'year'}catch(e){}
 /* 同步狀態：localUpdatedAt 是這台資料的版本時間，baseUpdatedAt 是上次跟雲端對齊的版本 */
 let syncCfg={url:'',code:''},localUpdatedAt=0,baseUpdatedAt=null,lastSyncAt=null;
@@ -443,6 +448,28 @@ function spanDays(t){const out=[];const e=parse(t.end);for(let d=parse(t.start);
 function nDays(t){return Math.round((parse(t.end)-parse(t.start))/864e5)+1}
 function dayMap(){const m={};for(const t of trips)for(const d of spanDays(t))(m[d]=m[d]||[]).push(t);return m}
 function sorted(){return trips.slice().sort((a,b)=>b.start.localeCompare(a.start))}
+/* 台積電判斷（集中在這裡）：地點或備註含台積電／TSMC、F 廠代號（F15P7、F18P9、F22P3、F14P8…）、
+   AP6／AP7／AP8 系列（AP6B、AP71、AP72、AP81、AP7P2、AP8P1…）、中科15P7 這類廠號寫法，算台積電；
+   其他（美光、台南高鐵、診所…）算非台積電。判斷不到的，在備註補「台積電」就會歸到台積電。 */
+function isTSMC(t){
+  const s=((t&&t.loc)||'')+' '+((t&&t.cust)||'')+' '+((t&&t.note)||'');
+  return /台積|TSMC/i.test(s)
+    ||/(?:^|[^A-Za-z0-9])F\d{1,2}P\d/i.test(s)
+    ||/(?:^|[^A-Za-z0-9])F\d{1,2}[AB](?:廠|[^A-Za-z0-9]|$)/i.test(s)
+    ||/(?:12|14|15|18|21|22|23)P\d/i.test(s)
+    ||/(?:^|[^A-Za-z0-9])AP[678](?:P\d|B|\d)?(?:[^A-Za-z0-9]|$)/i.test(s);
+}
+const whoName=t=>isTSMC(t)?'台積電':'非台積電';
+const whoTag=t=>'<span class="tag '+(isTSMC(t)?'tsmc':'oth')+'">'+whoName(t)+'</span>';
+const custOk=t=>custFlt==='all'||(custFlt==='tsmc')===isTSMC(t);
+const custSuffix=()=>custFlt==='tsmc'?'_台積電':custFlt==='other'?'_非台積電':'';
+/* 明細目前篩選結果：期間＋台積電篩選＋搜尋＋加班篩選，匯出也用同一份 */
+function listRows(){
+  const P=period(),q=($('q')?$('q').value:'').trim().toLowerCase();
+  return sorted().filter(t=>inP(t,P)).filter(custOk)
+    .filter(t=>!q||[t.loc,t.cust,t.note,t.type].join(' ').toLowerCase().includes(q))
+    .filter(t=>flt==='all'||(otTrip(t)>0&&(flt==='ot'||!t.forms.ot)));
+}
 const money=n=>'NT$'+Math.round(n).toLocaleString('zh-TW');
 const mins=s=>+s.slice(0,2)*60+ +s.slice(3);
 const hfmt=h=>h==null?'':(Math.round(h*100)/100)+' h';
@@ -752,23 +779,31 @@ function render(){
   <div><h2>${year} 每月出差天數</h2>${byM.map((v,i)=>`<div class="bar"><span class="k">${i+1} 月</span><span class="tr"><span class="fl" style="width:${v/mx*100}%"></span></span><span class="v">${v} 天</span></div>`).join('')}</div>
   <div><h2>依地點／廠區</h2>${rank(agg('loc'))}</div>`;
   const P=period(),q=$('q').value.trim().toLowerCase();
-  const rows=sorted().filter(t=>inP(t,P)).filter(t=>!q||[t.loc,t.cust,t.note,t.type].join(' ').toLowerCase().includes(q)).filter(t=>flt==='all'||(otTrip(t)>0&&(flt==='ot'||!t.forms.ot)));
+  const rows=listRows();
   $('ltitle').textContent=(mode==='year'?year+' 年':year+' 年 '+(month+1)+' 月')+'出差明細';
   $('tb').innerHTML=rows.map(t=>{
     const sd=spanDays(t),f=sd.filter(d=>done(t.times[d])).length,lack=sd.filter(d=>d<=today).some(d=>!done(t.times[d]));
-    return `<tr class="${t.end>=today?'up':''}"><td class="dt">${esc(fmt(t.start))}${t.end!==t.start?' – '+esc(fmt(t.end)):''}${t.start.slice(0,4)!==t.end.slice(0,4)?' <span class="tag">跨年</span>':''}</td><td class="n">${nDays(t)}</td><td>${esc(t.loc)}</td><td><span class="${lack?'miss':''}">${f}/${sd.length} 天已填</span></td><td>${(()=>{const st=t.start<=today,ot=otTrip(t);
+    return `<tr class="${t.end>=today?'up':''}"><td class="dt">${esc(fmt(t.start))}${t.end!==t.start?' – '+esc(fmt(t.end)):''}${t.start.slice(0,4)!==t.end.slice(0,4)?' <span class="tag">跨年</span>':''}</td><td class="n">${nDays(t)}</td><td>${esc(t.loc)} ${whoTag(t)}</td><td><span class="${lack?'miss':''}">${f}/${sd.length} 天已填</span></td><td>${(()=>{const st=t.start<=today,ot=otTrip(t);
       let c=`<label class="ck ${st&&!t.forms.trip?'todo':''}"><input type="checkbox" data-c="trip" data-id="${esc(t.id)}" ${t.forms.trip?'checked':''}>出差單</label>`;
       if(ot)c+=`<label class="ck ${st&&!t.forms.ot?'todo':''}"><input type="checkbox" data-c="ot" data-id="${esc(t.id)}" ${t.forms.ot?'checked':''}>加班單 <small>共 ${hfmt(ot/60)}</small></label><div class="otr">${otList(t).map(o=>`<div>${esc(fmt(o.d))}　${esc(o.s)}（${hfmt(o.h)}）${o.h>4?`<b class="ex">超過 4 h，多 ${hfmt(o.h-4)} 要申報</b>`:''}</div>`).join('')}</div>`;
       if(t.car.on){const km=carKm(t.car);c+=`<label class="ck ${st&&!t.forms.car?'todo':''}"><input type="checkbox" data-c="car" data-id="${esc(t.id)}" ${t.forms.car?'checked':''}>里程申報 <small>${t.car.from==='home'||t.car.to==='home'?(t.car.from==='home'?'家':'公司')+'→現場→'+(t.car.to==='home'?'家':'公司')+'・':''}${km?km+' km・'+money(carFee(t.car)):'還沒有公里數'}</small></label><div class="mz">${esc(carText(t))}</div>`}
       return c})()}</td><td class="nt">${esc(t.note)}${thumbs(t.id,true)}</td><td><button class="sm" data-e="${esc(t.id)}">編輯</button></td></tr>`}).join('');
   $('lempty').hidden=!!rows.length;
   for(const b of $('flt').children)b.setAttribute('aria-pressed',b.dataset.f===flt);
-  {const os=sorted().filter(t=>inP(t,P)&&otTrip(t)>0),h=os.reduce((s,t)=>s+otTrip(t),0)/60,td=os.filter(t=>!t.forms.ot).length;
+  for(const b of $('cflt').children)b.setAttribute('aria-pressed',b.dataset.cf===custFlt);
+  {const inPeriod=sorted().filter(t=>inP(t,P));
+   const grp=want=>{const g=inPeriod.filter(t=>isTSMC(t)===want);
+     const days=new Set(g.flatMap(t=>spanDays(t).filter(d=>d>=P[0]&&d<=P[1]))).size;
+     const amt=g.reduce((s,t)=>s+(t.car.on?carFee(t.car)+(ETC[t.id]||0):0),0);
+     return g.length+' 趟・'+days+' 天・里程＋ETC <b style="color:var(--brown)">'+money(amt)+'</b>'};
+   $('csum').hidden=!inPeriod.length;
+   $('csum').innerHTML=inPeriod.length?'<span class="tag tsmc">台積電</span> '+grp(true)+'　<span class="tag oth">非台積電</span> '+grp(false):''}
+  {const os=sorted().filter(t=>inP(t,P)&&custOk(t)&&otTrip(t)>0),h=os.reduce((s,t)=>s+otTrip(t),0)/60,td=os.filter(t=>!t.forms.ot).length;
    $('otsum').hidden=flt==='all'||!os.length;
    $('otsum').innerHTML=os.length?'這段期間 '+os.length+' 趟有加班，共 '+hfmt(h)+'，'+(td?'<b style="color:var(--brown)">還有 '+td+' 趟加班單沒報</b>':'加班單都報完了'):''}
   {const cs=rows.filter(t=>t.car.on),km=cs.reduce((s,t)=>s+carKm(t.car),0),fee=cs.reduce((s,t)=>s+carFee(t.car),0),etc=cs.reduce((s,t)=>s+(ETC[t.id]||0),0);
    $('carsum').hidden=!cs.length;$('carsum').innerHTML=cs.length?'自用車 '+cs.length+' 趟，共 '+(Math.round(km*10)/10)+' 公里，可申報 <b style="color:var(--brown)">'+money(fee)+'</b>'+(etc?'，ETC 約 <b style="color:var(--brown)">'+money(etc)+'</b>':''):''}
-  $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
+  $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':custFlt!=='all'?'這段期間沒有'+(custFlt==='tsmc'?'台積電':'非台積電')+'的紀錄。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
   $('csv2').textContent='下載'+(mode==='year'?year+' 年':(month+1)+' 月')+'出勤時間 CSV';
   $('locs').innerHTML=[...new Set(trips.map(t=>t.loc).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
   storeInfo();
@@ -1003,15 +1038,15 @@ function download(name,content,type){
 const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const toCsv=rows=>'\uFEFF'+rows.map(r=>r.map(csvq).join(',')).join('\r\n');
 $('csv1').onclick=()=>{const P=period();
-  const rows=[['出發日','回程日','天數','地點','自用車路線','自用車來回公里','里程申報費用','國道公里（來回）','ETC估計','里程申報','出差單','加班時段','加班時數','超過4h要申報','加班單','備註']]
-    .concat(sorted().filter(t=>inP(t,P)).map(t=>{const ot=otTrip(t);return[t.start,t.end,nDays(t),t.loc,t.car.on?(t.car.from==='home'?'家裡':'公司')+'→'+(t.car.to==='home'?'家裡':'公司'):'',t.car.on?carKm(t.car):'',t.car.on?carFee(t.car):'',hwFilled(t.car)?hwTotal(t.car):'',t.car.on&&ETC[t.id]!=null?ETC[t.id]:'',t.car.on?(t.forms.car?'已填':'未填'):'',t.forms.trip?'已填':'未填',otList(t).map(o=>fmt(o.d)+' '+o.s).join('；'),ot?Math.round(ot/6)/10:'',(()=>{const e=otList(t).reduce((s,o)=>s+Math.max(0,o.h-4),0);return e?Math.round(e*10)/10:''})(),ot?(t.forms.ot?'已填':'未填'):'',t.note]}));
-  download('出差明細_'+P[0]+'_'+P[1]+'.csv',toCsv(rows),'text/csv;charset=utf-8');
-  toast('已下載出差明細 CSV，可用 Excel 開',null)};
+  const rows=[['出發日','回程日','天數','地點','類別','自用車路線','自用車來回公里','里程申報費用','國道公里（來回）','ETC估計','里程申報','出差單','加班時段','加班時數','超過4h要申報','加班單','備註']]
+    .concat(listRows().map(t=>{const ot=otTrip(t);return[t.start,t.end,nDays(t),t.loc,whoName(t),t.car.on?(t.car.from==='home'?'家裡':'公司')+'→'+(t.car.to==='home'?'家裡':'公司'):'',t.car.on?carKm(t.car):'',t.car.on?carFee(t.car):'',hwFilled(t.car)?hwTotal(t.car):'',t.car.on&&ETC[t.id]!=null?ETC[t.id]:'',t.car.on?(t.forms.car?'已填':'未填'):'',t.forms.trip?'已填':'未填',otList(t).map(o=>fmt(o.d)+' '+o.s).join('；'),ot?Math.round(ot/6)/10:'',(()=>{const e=otList(t).reduce((s,o)=>s+Math.max(0,o.h-4),0);return e?Math.round(e*10)/10:''})(),ot?(t.forms.ot?'已填':'未填'):'',t.note]}));
+  download('出差明細'+custSuffix()+'_'+P[0]+'_'+P[1]+'.csv',toCsv(rows),'text/csv;charset=utf-8');
+  toast('已下載'+(custFlt==='all'?'':'（'+(custFlt==='tsmc'?'台積電':'非台積電')+'）')+'出差明細 CSV，可用 Excel 開',null)};
 $('csv2').onclick=()=>{const[a,b]=period(),rows=[];
-  for(const t of trips)for(const d of spanDays(t))if(d>=a&&d<=b){const x=t.times[d]||{};rows.push([d,WK[parse(d).getDay()],t.loc,x.in||'',x.out||''])}
+  for(const t of listRows())for(const d of spanDays(t))if(d>=a&&d<=b){const x=t.times[d]||{};rows.push([d,WK[parse(d).getDay()],t.loc,whoName(t),x.in||'',x.out||''])}
   rows.sort((p,q)=>p[0].localeCompare(q[0]));
-  download('出勤時間_'+a+'_'+b+'.csv',toCsv([['日期','星期','地點','出動','結束']].concat(rows)),'text/csv;charset=utf-8');
-  toast('已下載 '+rows.length+' 天出勤時間 CSV',null)};
+  download('出勤時間'+custSuffix()+'_'+a+'_'+b+'.csv',toCsv([['日期','星期','地點','類別','出動','結束']].concat(rows)),'text/csv;charset=utf-8');
+  toast('已下載 '+rows.length+' 天'+(custFlt==='all'?'':'（'+(custFlt==='tsmc'?'台積電':'非台積電')+'）')+'出勤時間 CSV',null)};
 $('bkout').onclick=()=>{
   download('個人出差紀錄備份_'+today+'.json',JSON.stringify({app:'personal-trip',v:1,exportedAt:new Date().toISOString(),trips,settings:SET,imgs:IMGS},null,1),'application/json');
   toast('備份已匯出（'+trips.length+' 筆紀錄）',null)};
@@ -1040,15 +1075,16 @@ $('clearall').onclick=()=>{
 /* ---------- 列印報表 ---------- */
 function renderPrint(a,z){
   printRange=[a,z];
-  const rows=trips.filter(t=>a<=t.start&&t.start<=z).sort((x,y)=>x.start.localeCompare(y.start)||x.id.localeCompare(y.id));
+  const rows=trips.filter(t=>a<=t.start&&t.start<=z&&custOk(t)).sort((x,y)=>x.start.localeCompare(y.start)||x.id.localeCompare(y.id));
   const dstr=s=>{const d=parse(s);return(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
   const tot={km:0,fee:0,etc:0,car:0,days:0};
-  let h='<h1>出差紀錄　'+esc(a)+' ～ '+esc(z)+'</h1>';
+  const scope=custFlt==='tsmc'?'台積電':custFlt==='other'?'非台積電':'全部';
+  let h='<h1>出差紀錄（'+scope+'）　'+esc(a)+' ～ '+esc(z)+'</h1>';
   h+='<p class="meta">家裡：'+esc(SET.home||'—')+'　　公司：'+esc(SET.company||'—')+'　　里程每公里 '+rate()+' 元；ETC 為依國道公里估計，實際以帳單為準。</p><hr>';
   if(!rows.length)h+='<p>這段期間沒有出差紀錄。</p>';
   for(const t of rows){
     const days=spanDays(t);tot.days+=days.length;
-    h+='<div class="ptrip"><h3>'+esc(dstr(t.start)+(t.end!==t.start?' ～ '+dstr(t.end):'')+(days.length>1?'　'+days.length+' 天':''))+'　'+esc(t.loc||'（未填地點）')+'</h3>';
+    h+='<div class="ptrip"><h3>'+esc(dstr(t.start)+(t.end!==t.start?' ～ '+dstr(t.end):'')+(days.length>1?'　'+days.length+' 天':''))+'　'+esc(t.loc||'（未填地點）')+'　['+whoName(t)+']</h3>';
     const tt=Object.entries(t.times).sort().filter(([,v])=>v.in||v.out)
       .map(([d,v])=>fmt(d)+' '+(v.in||'')+'～'+(v.out||'')).join('、');
     if(tt)h+='<div class="kv"><b>出勤時間</b><span>'+esc(tt)+'</span></div>';
@@ -1092,6 +1128,7 @@ $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('tod').onclick=()=>{year=now.getFullYear();month=now.getMonth();sel=today;render()};
 $('q').oninput=render;
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;render()}};
+$('cflt').onclick=e=>{const b=e.target.closest('[data-cf]');if(b){custFlt=b.dataset.cf;render()}};
 $('tb').onchange=e=>{const c=e.target.closest('input[data-c]');if(!c)return;const t=trips.find(x=>x.id===c.dataset.id);if(!t)return;
   put(clean({...t,forms:{...t.forms,[c.dataset.c]:c.checked}}));toast(({ot:'加班單',trip:'出差單',car:'里程申報'}[c.dataset.c])+(c.checked?'已勾選':'已取消勾選'),null)};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=b.dataset.d;render();
