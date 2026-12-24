@@ -9,8 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 個人版：資料存在自己裝置的瀏覽器（localStorage），不共用、不用後端。
-   公里數與國道公里手填；ETC 依每日規則估計。換裝置前請用「設定」裡的備份匯出。
+/* 個人版：資料存在自己裝置的瀏覽器（localStorage），不共用。
+   可選同步：設定填自己的 Apps Script 網址＋密碼後，資料會同步到自己
+   Google 試算表，手機電腦共用同一份；沒填就維持本機模式。
+   公里數與國道公里手填；ETC 依每日規則估計。
    配色：深胡桃木底、黃銅點綴、米色文字。 */
 :root{color-scheme:dark;
 --bg:#2c1e12;--sea:#402c1a;--ink:#f4e8d2;
@@ -37,6 +39,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .empty{color:var(--mute);font-size:15px}
 .panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
 .note{color:var(--mute);font-size:14px}
+.syncpill{min-height:38px;padding:0 12px;border-radius:99px;font-size:14px;white-space:nowrap}
+.syncpill.err{border-color:var(--danger);color:var(--danger)}
+.syncst{font-size:15px;margin:10px 0 0}
+.syncst.err{color:var(--danger);font-weight:600}
+.syncst.ok{color:var(--brown)}
+.sv details{margin-top:14px;font-size:15px}
+.sv summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.sv details ol{margin:6px 0;padding-left:1.4em}
+.sv details li{margin:5px 0}
+.sv code{background:var(--bg);padding:1px 6px;border-radius:6px;font-size:14px;word-break:break-all}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
@@ -88,6 +100,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       <div class="seg" role="group" aria-label="顯示方式"><button type="button" id="my">年</button><button type="button" id="mm">月</button></div>
       <div class="yr"><button class="ic" id="prev" aria-label="上一頁">‹</button><b id="yr"></b><button class="ic" id="next" aria-label="下一頁">›</button></div>
       <button type="button" class="sm" id="tod">今天</button>
+      <button type="button" class="syncpill" id="syncpill" hidden></button>
     </div>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -158,7 +171,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <ol>
       <li>到「設定」填家裡／公司地址（查距離、算里程會用到）。</li>
       <li>按「＋ 新增出差」，填日期、地點、上下班時間；開自己的車就勾起來填公里數。</li>
-      <li>紀錄只存在這台裝置的瀏覽器，不會上傳。換手機或清瀏覽器資料前，先到「設定」匯出備份。</li>
+      <li>紀錄存在這台裝置的瀏覽器。想手機跟電腦同步，到「設定 → 同步」照步驟建自己的 Google 試算表後端；沒開同步的話，換手機或清瀏覽器資料前先到「設定」匯出備份。</li>
     </ol>
   </div>
 </div></section>
@@ -246,9 +259,38 @@ td:last-child{white-space:nowrap}
   </form>
 
   <div class="panel" style="margin-top:22px">
+    <h3 style="margin:0;font-size:18px">同步（手機／電腦共用同一份）</h3>
+    <p class="hint">每個人用自己的 Google 帳號建一份試算表當後端，資料只進你自己的表，不會跟別人共用。沒填網址就是本機模式，紀錄只存在這台裝置。連上後，開啟網頁會自動拉最新資料，每次存檔也會自動上傳；兩台同時改到衝突時，以較新的版本為準並跳提示，輸的那份會留在這裡可下載。</p>
+    <label for="syncurl">Apps Script 網址（/exec 結尾）</label>
+    <input id="syncurl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/……/exec">
+    <label for="syncpass">同步密碼（跟後端程式裡 PASSWORD 同一組）</label>
+    <input id="syncpass" type="password" autocomplete="off" placeholder="自己設的密碼">
+    <p class="syncst" id="syncst"></p>
+    <div class="dataacts">
+      <button type="button" class="sm pri" id="syncsave">儲存並同步</button>
+      <button type="button" class="sm" id="syncnow">立即同步</button>
+      <button type="button" class="sm danger" id="syncdisc">斷開同步</button>
+      <button type="button" class="sm" id="confbk" hidden>下載上次衝突備份</button>
+    </div>
+    <details>
+      <summary>還沒建後端？照這幾步（約 10 分鐘）</summary>
+      <ol>
+        <li>用自己的 Google 帳號開一份新試算表（網址列打 <code>sheets.new</code>），檔名隨意，例如「個人出差紀錄」。</li>
+        <li>選單「擴充功能 → Apps Script」，把原本內容全刪，貼上後端程式 <code>Code.gs</code> 全部內容。</li>
+        <li>程式最上面 <code>var PASSWORD = '請改成自己的密碼';</code> 改成你自己的密碼，存檔。</li>
+        <li>上方函式選 <code>setup</code> → 執行 → 用自己的帳號授權（出現未驗證警告按「進階 → 前往…（不安全）」，程式是你自己的）。回試算表會多出「資料」「暫存」兩張表。</li>
+        <li>右上「部署 → 新增部署作業」，類型選「網頁應用程式」；執行身分選「我」，誰可以存取選「所有人」，按部署。</li>
+        <li>複製「網頁應用程式」網址（<code>https://script.google.com/macros/s/……/exec</code>），貼回上面欄位，密碼填同一組，按「儲存並同步」。</li>
+        <li>另一台裝置開同一個出差網頁，到「設定 → 同步」填同一個網址和密碼，就會拉到同一份資料。</li>
+      </ol>
+      <p class="hint">之後改了後端程式：Apps Script 存檔 →「部署 → 管理部署作業」→ 鉛筆 → 版本選「新版本」→ 部署，網址不變。不要按「新增部署作業」，那會變成新網址。</p>
+    </details>
+  </div>
+
+  <div class="panel" style="margin-top:22px">
     <h3 style="margin:0;font-size:18px">備份與資料</h3>
     <p class="hint" id="storeinfo"></p>
-    <p class="hint">紀錄和附圖只存在這台裝置的瀏覽器裡，不會上傳、也不會跟別人共用。換手機、換瀏覽器或清除瀏覽資料前，先匯出備份 JSON，再到新裝置匯入。附圖會先壓縮再存，瀏覽器空間有限，圖多時請常備份。</p>
+    <p class="hint">沒開同步時，紀錄和附圖只存在這台裝置的瀏覽器，換手機、換瀏覽器或清除瀏覽資料前，先匯出備份 JSON 再到新裝置匯入。開了同步，資料會同步到你自己的 Google 試算表，但備份 JSON 還是建議偶爾匯一份留著。附圖會先壓縮再存，瀏覽器空間有限，圖多時請常備份。</p>
     <div class="dataacts">
       <button type="button" class="sm" id="bkout">匯出備份 JSON</button>
       <label class="imgbtn" for="bkinfile" style="margin-top:0">匯入備份 JSON</label><input type="file" id="bkinfile" accept="application/json,.json" hidden>
@@ -302,7 +344,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
     <label for="en">備註</label><textarea id="en" placeholder="事由、費用、處理內容…（電腦可在這裡按 Ctrl+V 直接貼截圖）"></textarea>
     <div id="eimgs" class="imgs"></div>
     <label class="imgbtn" for="efile">📷 附圖（Google Maps 公里數截圖）</label><input type="file" id="efile" accept="image/*" multiple hidden>
-    <p class="note" id="eimgmsg">電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器，空間有限，請定期匯出備份。</p>
+    <p class="note" id="eimgmsg">電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器（開了同步也會一起上傳到你自己的試算表），空間有限，請定期匯出備份。</p>
     <h3>交通</h3>
     <label class="ck2"><input type="checkbox" id="ecar">開自己的車</label>
     <div id="carbox" hidden>
@@ -385,7 +427,7 @@ const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,
 const today=ymd(new Date());
 const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
 const WK='日一二三四五六';
-const LS='personal-trip-v1',LM='personal-trip-mode';
+const LS='personal-trip-v1',LM='personal-trip-mode',SYNC_LS='personal-trip-sync',CONFLICT_LS='personal-trip-conflict-backup';
 const DEFSET={home:'',company:'',kmrate:7,etc_free:20,etc_rate:1.2,etc_long_km:200,etc_long_rate:0.9};
 let SET={...DEFSET},trips=[],IMGS={},ETC={};
 const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
@@ -393,6 +435,9 @@ const IMG_RE=/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const now=new Date();
 let year=now.getFullYear(),month=now.getMonth(),sel=today,lastDel=null,toastT,editId=null,draft={},view='ov',flt='all',isNew=false,confirmCb=null,pendingImport=null,printRange=null;
 let mode='year';try{mode=localStorage.getItem(LM)==='month'?'month':'year'}catch(e){}
+/* 同步狀態：localUpdatedAt 是這台資料的版本時間，baseUpdatedAt 是上次跟雲端對齊的版本 */
+let syncCfg={url:'',code:''},localUpdatedAt=0,baseUpdatedAt=null,lastSyncAt=null;
+let syncState='local',syncMsg='',syncBusy=false,pushQueued=false,pushForceQueued=false,pushTimer=null,retryTimer=null,retryN=0,lastPullAt=0,jsonpSeq=0;
 
 function spanDays(t){const out=[];const e=parse(t.end);for(let d=parse(t.start);d<=e;d.setDate(d.getDate()+1))out.push(ymd(d));return out}
 function nDays(t){return Math.round((parse(t.end)-parse(t.start))/864e5)+1}
@@ -464,23 +509,32 @@ function carText(t,etcMap){
 }
 
 /* ---------- 本機儲存 ---------- */
+function applyPayload(p){
+  p=p&&typeof p==='object'?p:{};
+  SET={...DEFSET,...(p.settings||{})};
+  trips=Array.isArray(p.trips)?p.trips.filter(t=>t&&t.id&&/^\d{4}-\d\d-\d\d$/.test(t.start)&&/^\d{4}-\d\d-\d\d$/.test(t.end)).map(clean):[];
+  IMGS={};
+  if(p.imgs&&typeof p.imgs==='object')for(const[k,v]of Object.entries(p.imgs))
+    if(Array.isArray(v)){const a=v.filter(s=>typeof s==='string'&&IMG_RE.test(s));if(a.length)IMGS[k]=a}
+  ETC=etcFees(trips);
+}
+function payloadNow(){return{v:1,updatedAt:localUpdatedAt,trips,settings:SET,imgs:IMGS}}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(LS)||'null');
-    if(j&&typeof j==='object'){
-      SET={...DEFSET,...(j.settings||{})};
-      trips=Array.isArray(j.trips)?j.trips.filter(t=>t&&t.id&&/^\d{4}-\d\d-\d\d$/.test(t.start)&&/^\d{4}-\d\d-\d\d$/.test(t.end)).map(clean):[];
-      IMGS={};
-      if(j.imgs&&typeof j.imgs==='object')for(const[k,v]of Object.entries(j.imgs))
-        if(Array.isArray(v)){const a=v.filter(s=>typeof s==='string'&&IMG_RE.test(s));if(a.length)IMGS[k]=a}
-    }
+    if(j&&typeof j==='object'){localUpdatedAt=Number(j.updatedAt)||0;applyPayload(j)}
   }catch(e){}
   ETC=etcFees(trips);
+  loadSyncCfg();
 }
-function save(){
+function save(opts){
+  const touch=!opts||opts.touch!==false;
+  if(touch)localUpdatedAt=Date.now();
   try{
-    localStorage.setItem(LS,JSON.stringify({v:1,trips,settings:SET,imgs:IMGS}));
-    storeInfo();return true;
+    localStorage.setItem(LS,JSON.stringify({v:1,updatedAt:localUpdatedAt,trips,settings:SET,imgs:IMGS}));
+    storeInfo();
+    if(touch&&syncOn()&&!isNew&&(!opts||opts.push!==false))schedulePush();
+    return true;
   }catch(e){
     toast('儲存失敗：瀏覽器空間不足。請先匯出備份，再刪掉一些附圖。',null);
     return false;
@@ -491,7 +545,181 @@ function storeInfo(){
   const imgN=Object.values(IMGS).reduce((s,a)=>s+a.length,0);
   const txt='目前 '+trips.length+' 筆紀錄、'+imgN+' 張附圖，約占 '+(bytes/1048576).toFixed(2)+' MB（瀏覽器上限通常約 5 MB）。';
   if($('storeinfo'))$('storeinfo').textContent=txt;
-  if($('store'))$('store').textContent='資料存在這台裝置的瀏覽器，不會上傳或共用。';
+  if($('store'))$('store').textContent=syncOn()?'資料存在這台裝置，並同步到你自己的 Google 試算表。':'資料存在這台裝置的瀏覽器，不會上傳或共用。';
+}
+
+/* ---------- 同步（自己的 Google 試算表後端） ----------
+   讀取走 JSONP（script callback），GitHub Pages 和嵌入環境都通；
+   寫入先用 fetch POST text/plain（大資料含附圖一次送完、不觸發預檢），
+   失敗退回 JSONP 分段上傳（saveChunk，後端收齊才存）。
+   衝突以 updatedAt 較新者為準，輸的那份留衝突備份。 */
+function loadSyncCfg(){
+  try{const j=JSON.parse(localStorage.getItem(SYNC_LS)||'null');
+    if(j&&typeof j==='object'){syncCfg={url:String(j.url||''),code:String(j.code||'')};
+      baseUpdatedAt=j.baseUpdatedAt==null?null:Number(j.baseUpdatedAt)||null;
+      lastSyncAt=j.lastSyncAt?Number(j.lastSyncAt):null}}catch(e){}
+}
+function saveSyncCfg(){
+  try{localStorage.setItem(SYNC_LS,JSON.stringify({url:syncCfg.url,code:syncCfg.code,baseUpdatedAt,lastSyncAt}))}catch(e){}
+}
+const syncOn=()=>!!syncCfg.url;
+function fmtSyncTime(ts){if(!ts)return '';const d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function decideSync(localAt,remoteAt,baseAt){
+  if(!remoteAt)return localAt?'push':'none';
+  if(localAt===remoteAt)return 'none';
+  const base=baseAt||0,localDirty=localAt!==base,remoteChanged=remoteAt!==base;
+  if(localDirty&&remoteChanged)return localAt>remoteAt?'conflict-push':'conflict-pull';
+  return localAt>remoteAt?'push':'pull';
+}
+function chunkString(s,n){const out=[];for(let i=0;i<s.length;i+=n)out.push(s.slice(i,i+n));return out.length?out:['']}
+function setSync(state,msg){
+  syncState=state;syncMsg=msg||'';
+  const pill=$('syncpill'),st=$('syncst');
+  if(pill){
+    pill.hidden=!syncOn();
+    pill.classList.toggle('err',state==='error');
+    pill.textContent=state==='syncing'?'同步中…':state==='pending'?'待同步…':state==='error'?'同步失敗，點我重試':
+      lastSyncAt?'已同步 '+fmtSyncTime(lastSyncAt):'同步已開啟';
+    pill.title=syncMsg||'';
+  }
+  if(st){
+    st.className='syncst'+(state==='error'?' err':state==='synced'?' ok':'');
+    st.textContent=!syncOn()?'目前是本機模式：紀錄只存在這台裝置。':
+      syncMsg||(lastSyncAt?'已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。':'同步已開啟，尚未同步。');
+  }
+  const disc=$('syncdisc'),now=$('syncnow');
+  if(disc)disc.hidden=!syncOn();
+  if(now)now.hidden=!syncOn();
+}
+function jsonp(action,data){
+  return new Promise((resolve,reject)=>{
+    const cb='__ptSync'+(++jsonpSeq)+'_'+Date.now().toString(36);
+    const s=document.createElement('script');let done=false;
+    const timer=setTimeout(()=>finish(new Error('連線逾時')),45000);
+    function finish(err,val){if(done)return;done=true;clearTimeout(timer);
+      try{delete window[cb]}catch(e){window[cb]=undefined}s.remove();err?reject(err):resolve(val)}
+    window[cb]=res=>{if(res&&res.ok)finish(null,res.data);else finish(new Error((res&&res.error)||'同步失敗'))};
+    s.onerror=()=>finish(new Error('連不到同步後端，請檢查網址和網路'));
+    const q=new URLSearchParams({action,code:syncCfg.code,callback:cb,t:String(Date.now())});
+    if(data!==undefined)q.set('data',JSON.stringify(data));
+    s.src=syncCfg.url+(syncCfg.url.includes('?')?'&':'?')+q.toString();
+    document.head.appendChild(s);
+  });
+}
+async function postSync(action,data){
+  const res=await fetch(syncCfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action,code:syncCfg.code,data}),redirect:'follow'});
+  const txt=await res.text();
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error('後端回應看不懂，請確認網址是 /exec 結尾')}
+  if(!j.ok)throw new Error(j.error||'同步失敗');
+  return j.data;
+}
+async function chunkedSave(snap){
+  const chunks=chunkString(JSON.stringify(snap),6000);
+  const uploadId='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  let r=null;
+  for(let i=0;i<chunks.length;i++){
+    setSync('syncing','同步中…分段上傳 '+(i+1)+'/'+chunks.length);
+    r=await jsonp('saveChunk',{uploadId,idx:i,total:chunks.length,chunk:chunks[i]});
+  }
+  if(!r||!r.complete)throw new Error('分段上傳沒收齊，請再試一次');
+  return r;
+}
+function backupConflict(payload,from){
+  try{localStorage.setItem(CONFLICT_LS,JSON.stringify({at:Date.now(),from,payload}))}catch(e){}
+  const b=$('confbk');if(b)b.hidden=false;
+}
+function applyRemote(r){
+  applyPayload(r.payload);
+  localUpdatedAt=r.updatedAt;baseUpdatedAt=r.updatedAt;lastSyncAt=Date.now();retryN=0;
+  saveSyncCfg();save({touch:false,push:false});render();
+  if(view==='set'){fillSet();fillSync()}
+  setSync('synced','已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。');
+}
+function handleSyncError(e){
+  const m=(e&&e.message)||String(e);
+  if(m==='NEED_CODE'){
+    setSync('error','密碼錯誤：請檢查上面密碼跟後端程式裡的 PASSWORD 是否一致。');
+    toast('同步密碼錯誤，紀錄先存在這台裝置',null);return;
+  }
+  setSync('error','同步失敗：'+m+'。紀錄已存在這台裝置，會自動重試，也可以按「立即同步」。');
+  scheduleRetry();
+}
+function scheduleRetry(){
+  clearTimeout(retryTimer);
+  const wait=[5000,15000,30000,60000][Math.min(retryN,3)];retryN++;
+  retryTimer=setTimeout(()=>{if(syncOn()&&!syncBusy)pullNow('retry')},wait);
+}
+function schedulePush(delay){
+  if(!syncOn())return;
+  setSync('pending','有變更，準備同步…');
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>pushNow(false),delay==null?1200:delay);
+}
+async function pushNow(force){
+  if(!syncOn())return;
+  if(syncBusy){pushQueued=true;if(force)pushForceQueued=true;return}
+  clearTimeout(pushTimer);clearTimeout(retryTimer);
+  syncBusy=true;setSync('syncing','同步中…');
+  const snap={updatedAt:localUpdatedAt,baseUpdatedAt,force:!!force,payload:payloadNow()};
+  try{
+    let r;
+    try{r=await postSync('save',snap)}
+    catch(e){if(e&&e.message==='NEED_CODE')throw e;r=await chunkedSave(snap)}
+    if(r&&r.conflict){
+      if(localUpdatedAt>r.updatedAt){
+        backupConflict(r.payload,'雲端');baseUpdatedAt=r.updatedAt;saveSyncCfg();
+        pushQueued=true;pushForceQueued=true;
+        toast('同步衝突：這台裝置的紀錄較新，保留這台的版本（雲端舊版已留備份）',null);
+        setSync('syncing','同步衝突處理中…');
+      }else{
+        backupConflict(payloadNow(),'這台裝置');
+        applyRemote(r);
+        toast('同步衝突：雲端紀錄較新，已改用雲端版本（這台的舊版已留備份）',null);
+      }
+    }else{
+      baseUpdatedAt=snap.updatedAt;lastSyncAt=Date.now();retryN=0;saveSyncCfg();
+      setSync('synced','已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。');
+      if(localUpdatedAt!==snap.updatedAt)pushQueued=true;
+    }
+  }catch(e){handleSyncError(e)}
+  syncBusy=false;
+  if(pushQueued){const f=pushForceQueued;pushQueued=false;pushForceQueued=false;
+    if(f)pushNow(true);else schedulePush(300)}
+}
+async function pullNow(reason){
+  if(!syncOn()||syncBusy)return;
+  clearTimeout(retryTimer);
+  syncBusy=true;setSync('syncing',reason==='open'?'正在從雲端同步…':'同步中…');
+  let needPush=null;
+  try{
+    const r=await jsonp('load');lastPullAt=Date.now();
+    const remoteAt=(r&&r.updatedAt)||null;
+    const act=decideSync(localUpdatedAt,remoteAt,baseUpdatedAt);
+    if(act==='none'){
+      baseUpdatedAt=remoteAt||baseUpdatedAt;lastSyncAt=Date.now();retryN=0;saveSyncCfg();
+      setSync('synced','已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。');
+    }else if(act==='pull'||act==='conflict-pull'){
+      if(act==='conflict-pull')backupConflict(payloadNow(),'這台裝置');
+      applyRemote(r);
+      toast(act==='conflict-pull'?'同步衝突：雲端紀錄較新，已改用雲端版本（這台的舊版已留備份）':'已同步雲端最新紀錄',null);
+    }else{
+      if(act==='conflict-push'){
+        backupConflict(r.payload,'雲端');baseUpdatedAt=remoteAt;saveSyncCfg();
+        toast('同步衝突：這台裝置的紀錄較新，保留這台的版本並上傳（雲端舊版已留備份）',null);
+      }
+      needPush={force:act==='conflict-push'};
+    }
+  }catch(e){handleSyncError(e)}
+  syncBusy=false;
+  if(needPush)await pushNow(needPush.force);
+  else if(pushQueued){pushQueued=false;pushForceQueued=false;schedulePush(300)}
+}
+function fillSync(){
+  if($('syncurl'))$('syncurl').value=syncCfg.url||'';
+  if($('syncpass'))$('syncpass').value=syncCfg.code||'';
+  try{const b=$('confbk');if(b)b.hidden=!localStorage.getItem(CONFLICT_LS)}catch(e){}
+  setSync(syncOn()?syncState:'local',syncMsg);
 }
 function put(t){trips=trips.filter(x=>x.id!==t.id).concat(t);ETC=etcFees(trips);save();render()}
 function del(id){trips=trips.filter(x=>x.id!==id);ETC=etcFees(trips);save();render()}
@@ -601,7 +829,7 @@ function route(hArg){
   else{const v=h==='list'?'list':h==='set'?'set':'ov',chg=v!==view||!$('ev').hidden;view=v;editId=null;isNew=false;$('ev').hidden=true;$('mv').hidden=false;
     $('ov').hidden=v!=='ov';$('lv').hidden=v!=='list';$('sv').hidden=v!=='set';
     for(const[a,w]of[['tov','ov'],['tlv','list'],['tsv','set']])if(v===w)$(a).setAttribute('aria-current','page');else $(a).removeAttribute('aria-current');
-    if(v==='set')fillSet();
+    if(v==='set'){fillSet();fillSync()}
     render();
     if(chg){scrollTo(0,0);const el=v==='ov'?$('ov'):v==='list'?$('lv'):$('sv');el.classList.remove('viewin');void el.offsetWidth;el.classList.add('viewin')}}
 }
@@ -651,7 +879,7 @@ $('fillall').onclick=()=>{const s=$('es').value,e=$('ee').value;if(!s||!e||e<s)r
   ds.forEach(k=>draft[k]={in:f.in,out:f.out});timeRows(ds);toast('已套用到 '+ds.length+' 天',null)};
 $('es').onchange=()=>{if(!$('ee').value||$('ee').value<$('es').value)$('ee').value=$('es').value;eDays()};
 $('ee').onchange=eDays;
-const goMain=()=>{if(isNew){trips=trips.filter(t=>t.id!==editId);delete IMGS[editId];isNew=false;ETC=etcFees(trips);save()}navTo(view==='list'?'list':'')};
+const goMain=()=>{if(isNew){trips=trips.filter(t=>t.id!==editId);delete IMGS[editId];isNew=false;ETC=etcFees(trips);save({touch:false,push:false})}navTo(view==='list'?'list':'')};
 function draftCar(){return{on:$('ecar').checked,km:+$('ekm').value||0,kb:$('ekb').value===''?null:+$('ekb').value||0,
   hw_go:$('ehwg').value===''?null:+$('ehwg').value||0,hw_back:$('ehwb').value===''?null:+$('ehwb').value||0,
   n:Math.max(1,parseInt($('ecn').value)||1),from:$('efrom').value,to:$('eto').value}}
@@ -698,6 +926,33 @@ $('sf').onsubmit=e=>{e.preventDefault();
   SET={home:$('shome').value.trim(),company:$('scomp').value.trim(),kmrate:+$('srate').value||0,etc_free:+$('efr').value||0,etc_rate:+$('ert').value||0,etc_long_rate:+$('elr').value||0,etc_long_km:+$('elk').value||0};
   ETC=etcFees(trips);if(save())toast('設定已儲存',null);fillSet();render()};
 
+/* ---------- 同步設定操作 ---------- */
+$('syncsave').onclick=async()=>{
+  const url=$('syncurl').value.trim().replace(/\/+$/,''),code=$('syncpass').value;
+  if(!url){toast('請先貼上 Apps Script 網址（/exec 結尾）',null);return}
+  if(!/^https:\/\/script\.google\.com\//.test(url)||!/\/exec(\?.*)?$/.test(url)){
+    toast('網址看起來不對：要是 script.google.com 開頭、/exec 結尾',null);return}
+  if(url!==syncCfg.url)baseUpdatedAt=null; /* 換後端，舊的對齊版本作廢，衝突規則會接手 */
+  syncCfg={url,code};retryN=0;clearTimeout(retryTimer);saveSyncCfg();storeInfo();
+  setSync('syncing','連線測試中…');
+  try{await jsonp('ping');toast('連線成功，開始同步',null);await pullNow('connect')}
+  catch(e){handleSyncError(e)}
+};
+$('syncnow').onclick=()=>{if(syncOn())pullNow('manual')};
+$('syncpill').onclick=()=>{if(syncState==='error'&&syncOn())pullNow('manual');else navTo('set')};
+$('syncdisc').onclick=()=>{
+  if(!syncOn())return;
+  ask('斷開同步？這台裝置的紀錄會保留，雲端試算表裡的資料也不會動，之後這台就回到本機模式。','斷開同步',()=>{
+    syncCfg={url:'',code:''};baseUpdatedAt=null;lastSyncAt=null;retryN=0;
+    clearTimeout(pushTimer);clearTimeout(retryTimer);saveSyncCfg();fillSync();storeInfo();
+    setSync('local','');toast('已斷開同步，回到本機模式',null)})};
+$('confbk').onclick=()=>{
+  try{const j=JSON.parse(localStorage.getItem(CONFLICT_LS)||'null');
+    if(j&&j.payload){download('同步衝突備份_'+today+'.json',
+      JSON.stringify({app:'personal-trip',v:1,conflictAt:new Date(j.at).toISOString(),from:j.from,...j.payload},null,1),'application/json');
+      toast('衝突備份已下載，可用「匯入備份」還原',null);return}}catch(e){}
+  toast('沒有衝突備份',null)};
+
 /* ---------- 附圖：壓縮後存 localStorage ---------- */
 function thumbs(id,small){const l=IMGS[id]||[];return l.length?`<div class="imgs${small?' sm':''}">${l.map((src,i)=>`<button type="button" class="thumb" data-thumb data-tid="${esc(id)}" data-idx="${i}" aria-label="看附圖"><img src="${esc(src)}" loading="lazy" alt="附圖"></button>`).join('')}</div>`:''}
 function drawImgs(){const l=IMGS[editId]||[];
@@ -725,7 +980,7 @@ async function upload(files){const id=editId;if(!id)return;
       else toast('已附上圖片'+(isNew?'（記得按儲存）':''),null);
       drawImgs();render();
     }catch(e){toast('附圖失敗：這張圖讀不了',null)}}
-  $('eimgmsg').textContent='電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器，空間有限，請定期匯出備份。'}
+  $('eimgmsg').textContent='電腦：截圖後在這頁按 Ctrl+V 就會貼上。手機：按「附圖」從相簿選。圖片會壓縮後存在這台裝置的瀏覽器（開了同步也會一起上傳到你自己的試算表），空間有限，請定期匯出備份。'}
 $('efile').onchange=e=>{upload([...e.target.files]);e.target.value=''};
 document.addEventListener('paste',e=>{if($('ev').hidden||!editId)return;
   const fs=[...(e.clipboardData||{}).items||[]].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile());
@@ -771,7 +1026,7 @@ $('bkinfile').onchange=async e=>{
     if(j.imgs&&typeof j.imgs==='object')for(const[k,v]of Object.entries(j.imgs))
       if(Array.isArray(v)){const a=v.filter(s=>typeof s==='string'&&IMG_RE.test(s));if(a.length)imgs[k]=a}
     pendingImport={trips:cleanTrips,settings:{...DEFSET,...(j.settings||{})},imgs};
-    ask('匯入會取代目前這台裝置的全部紀錄（目前 '+trips.length+' 筆 → 備份檔 '+cleanTrips.length+' 筆）。確定匯入？','匯入並取代',()=>{
+    ask('匯入會取代目前的全部紀錄（目前 '+trips.length+' 筆 → 備份檔 '+cleanTrips.length+' 筆）'+(syncOn()?'，並同步上傳覆蓋雲端那份':'')+'。確定匯入？','匯入並取代',()=>{
       trips=pendingImport.trips;SET=pendingImport.settings;IMGS=pendingImport.imgs;pendingImport=null;
       ETC=etcFees(trips);
       if(save())toast('匯入完成，共 '+trips.length+' 筆',null);
@@ -779,7 +1034,7 @@ $('bkinfile').onchange=async e=>{
   }catch(err){toast('匯入失敗：這不是有效的備份檔',null)}};
 $('clearall').onclick=()=>{
   if(!trips.length){toast('目前沒有紀錄',null);return}
-  ask('清除全部 '+trips.length+' 筆紀錄和附圖？設定會保留。清除前建議先匯出備份。','全部清除',()=>{
+  ask('清除全部 '+trips.length+' 筆紀錄和附圖？設定會保留'+(syncOn()?'，清除也會同步到雲端，其他裝置會一起變空':'')+'。清除前建議先匯出備份。','全部清除',()=>{
     trips=[];IMGS={};ETC={};save();render();toast('已清除全部紀錄',null)})};
 
 /* ---------- 列印報表 ---------- */
@@ -857,6 +1112,19 @@ function toast(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('toast')
 /* ---------- 開頁 ---------- */
 load();
 route();
+setSync(syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'pending':'synced'):'local',
+  syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'有尚未同步的變更，正在同步…':
+    (lastSyncAt?'已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。':'同步已開啟，正在同步…')):'');
+if(syncOn())pullNow('open');
+addEventListener('online',()=>{if(syncOn())pullNow('online')});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&syncOn()&&Date.now()-lastPullAt>60000&&$('ev').hidden&&localUpdatedAt===(baseUpdatedAt||0))pullNow('focus')});
+addEventListener('beforeunload',()=>{
+  if(!syncOn()||localUpdatedAt===(baseUpdatedAt||0))return;
+  const body=JSON.stringify({action:'save',code:syncCfg.code,
+    data:{updatedAt:localUpdatedAt,baseUpdatedAt,payload:payloadNow()}});
+  if(body.length>60000)return; /* keepalive 有大小上限，太大就等下次開啟再同步 */
+  try{fetch(syncCfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:true})}catch(e){}});
 }
 </script>
 </body>
