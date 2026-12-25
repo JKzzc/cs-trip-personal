@@ -25,22 +25,27 @@ if(__th==='light')document.getElementById('csmeta').content='light'}}catch(e){}<
 --card:#3a2a1b;--danger:#ffa08d;
 /* 台積電＝黃銅金，非台積電＝鼠尾草綠；soft 是預定（未來）用的淡色版 */
 --oth:#8fae7e;--othsoft:#43543a;--othink:#17230f;--othsoftink:#e2efdb;
+/* 週末＝暗紅棕、國定假日＝深紅；holnum 是假日出差時金底上的日期數字色 */
+--wknd:#4b2820;--hol:#7e2f20;--holink:#fbe9d8;--holnum:#8f1d10;--holnumf:#ffa08d;
 --topa:#4c3620;--topc:#342414;--grain:rgba(255,222,170,.035)}
 /* 個人化配色：深胡桃木（預設，上面的 :root）／淺木米色／深藍灰／墨綠 */
 html[data-theme=light]{color-scheme:light;
 --bg:#f1e6d2;--sea:#e2d0b4;--ink:#33241a;--mute:#7a5f45;--line:#c9ad86;--brown:#9a5f1f;
 --ora:#a8641a;--orasoft:#ecd3a8;--oink:#fff8ec;--softink:#5a3d1e;--card:#fbf3e3;--danger:#b23a2a;
 --oth:#55763f;--othsoft:#d3e2c4;--othink:#fff;--othsoftink:#2f4426;
+--wknd:#e9cdbd;--hol:#b34a34;--holink:#fff6ea;--holnum:#ffd7c9;--holnumf:#a52a18;
 --topa:#e9d8ba;--topc:#dcc7a2;--grain:rgba(120,80,30,.05)}
 html[data-theme=slate]{color-scheme:dark;
 --bg:#1c242e;--sea:#2a3542;--ink:#e6edf5;--mute:#9fb0c3;--line:#435468;--brown:#93c5e8;
 --ora:#6aa9d8;--orasoft:#33506e;--oink:#0e1a26;--softink:#d6e8f8;--card:#263140;--danger:#ff9d8d;
 --oth:#7fb08a;--othsoft:#38503f;--othink:#102016;--othsoftink:#dff0e2;
+--wknd:#3c2a32;--hol:#7d3542;--holink:#fbe9ec;--holnum:#7d1f2a;--holnumf:#ffb3ab;
 --topa:#33455a;--topc:#1a232f;--grain:rgba(180,210,240,.04)}
 html[data-theme=green]{color-scheme:dark;
 --bg:#16241d;--sea:#22382c;--ink:#eaf2e4;--mute:#a9bfa5;--line:#3d5a48;--brown:#d9b36c;
 --ora:#d2a94e;--orasoft:#4a4022;--oink:#241a05;--softink:#f3e5bb;--card:#1f3328;--danger:#ffa08d;
 --oth:#8fc1b0;--othsoft:#2f4f45;--othink:#0f201a;--othsoftink:#dcf0e8;
+--wknd:#43302a;--hol:#7e3324;--holink:#fbe9d8;--holnum:#8f1d10;--holnumf:#ffa08d;
 --topa:#2c4a38;--topc:#14231b;--grain:rgba(220,240,200,.04)}
 /* 切換配色時漸進過渡（reduced-motion 時下面的規則會關掉） */
 body,.panel,.top,button,input,select,textarea,.tag,.c,.d,.wt div,.mbox,.favchip{
@@ -77,6 +82,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:var(--sea);white-space:nowrap;font-weight:500;vertical-align:middle}
 .tag.tsmc{background:var(--ora);color:var(--oink);font-weight:700}
 .tag.oth{background:var(--oth);color:var(--othink);font-weight:700}
+.tag.hol{background:var(--hol);color:var(--holink);font-weight:700}
 .empty{color:var(--mute);font-size:15px}
 .panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:18px}
 .note{color:var(--mute);font-size:14px}
@@ -158,19 +164,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .gr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .gr .w{font-size:13px;color:var(--mute);text-align:center}
 .d{aspect-ratio:1;border:0;padding:0;min-height:0;border-radius:4px;font-size:13px;font-weight:500;background:transparent;display:grid;place-items:center;cursor:pointer}
+/* 週六日同色（暗紅棕）、國定假日深紅；出差金色蓋過底色，假日出差只把日期數字改紅 */
+.d.wknd{background:var(--wknd)}
+.d.hol{background:var(--hol);color:var(--holink);font-weight:700}
 .d.t{background:var(--ora);color:var(--oink);font-weight:700}
 .d.f{background:var(--orasoft);color:var(--softink)}
+.d.t.hol{color:var(--holnum)}
+.d.f.hol{color:var(--holnumf)}
 .d.now{box-shadow:inset 0 0 0 2px var(--ink)}
 .d.sel{box-shadow:inset 0 0 0 2px var(--brown)}
 .mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mg .w{font-size:14px;color:var(--mute);text-align:center;font-weight:600;padding-bottom:2px}
+.mg .w.wknd,.gr .w.wknd{color:var(--danger)}
 .c{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:5px 6px;background:var(--card);display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:start;cursor:pointer;font-weight:500;overflow:hidden}
 .c .n{font-size:14px;font-weight:700}
 .c .l{font-size:13px;font-weight:700;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .c .tm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c .tm.miss{font-weight:600}
+.c .hn{font-size:12px;font-weight:600;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* 週六日同色（暗紅棕）、國定假日深紅＋名稱；出差金色蓋過底色，假日出差日期數字與假日名改紅 */
+.c.wknd{background:var(--wknd)}
+.c.hol{background:var(--hol);border-color:var(--hol);color:var(--holink)}
 .c.t{background:var(--ora);border-color:var(--ora);color:var(--oink)}
 .c.f{background:var(--orasoft);border-color:var(--orasoft);color:var(--softink)}
+.c.t.hol .n,.c.t .hn{color:var(--holnum)}
+.c.f.hol .n,.c.f .hn{color:var(--holnumf)}
 .c.out{opacity:.45}
 .c.now{box-shadow:inset 0 0 0 2px var(--ink)}
 .c.sel{box-shadow:inset 0 0 0 3px var(--brown)}
@@ -185,13 +203,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .wt div{background:var(--bg);border-radius:8px;padding:6px 8px}
 .wt dt{font-size:13px;color:var(--mute)}.wt dd{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
 @media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.months{grid-template-columns:repeat(2,minmax(0,1fr))}.c{min-height:64px;padding:3px 4px}.c .tm{display:none}.mg{gap:2px}}
+@media(max-width:600px){.months{grid-template-columns:repeat(2,minmax(0,1fr))}.c{min-height:64px;padding:3px 4px}.c .tm{display:none}.c .hn{font-size:11px}.mg{gap:2px}}
 </style>
 <div id="ov">
 <section class="band"><div class="wrap main">
   <div>
     <div id="cal"></div>
-    <div class="legend"><span><i style="background:var(--ora)"></i>已出差</span><span><i style="background:var(--orasoft)"></i>預定出差</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>今天</span><span>點日期看當天地點和出動／結束時間</span></div>
+    <div class="legend"><span><i style="background:var(--ora)"></i>已出差</span><span><i style="background:var(--orasoft)"></i>預定出差</span><span><i style="background:var(--wknd)"></i>週末</span><span><i style="background:var(--hol)"></i>國定假日</span><span><i style="box-shadow:inset 0 0 0 2px var(--ink)"></i>今天</span><span>點日期看當天地點和出動／結束時間</span></div>
   </div>
   <aside class="panel" id="day"></aside>
 </div></section>
@@ -360,6 +378,8 @@ td:last-child{white-space:nowrap}
       <label class="imgbtn" for="bkinfile" style="margin-top:0">匯入備份 JSON</label><input type="file" id="bkinfile" accept="application/json,.json" hidden>
       <button type="button" class="sm danger" id="clearall">清除全部紀錄</button>
     </div>
+    <p class="hint" id="holinfo" style="margin-top:14px"></p>
+    <div class="dataacts"><button type="button" class="sm" id="holrefresh">立即更新假日表</button></div>
   </div>
 </div></section>
 </div>
@@ -492,6 +512,103 @@ const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,
 const today=ymd(new Date());
 const fmt=s=>{const d=parse(s);return (d.getMonth()+1)+'/'+d.getDate()};
 const WK='日一二三四五六';
+/* 台灣國定假日（含補假，依人事行政總處政府行政機關辦公日曆表）。
+   下面是內建備用表 2026–2027，另含 2028 元旦（2027/12/31 為其補假），補假日名稱標「○○補假」。
+   開頁先用快取（沒有就用備用表）立刻渲染、不等網路；背景再抓公開假日表
+   （ruyut/TaiwanCalendar，整理自人事行政總處辦公日曆表）更新，存 localStorage，
+   每月檢查一次，抓不到／逾時就繼續用備用表，不影響使用。政府改放假方式會自動跟上。 */
+const HOL_FALLBACK={
+'2026-01-01':'元旦','2026-02-15':'小年夜','2026-02-16':'除夕','2026-02-17':'春節','2026-02-18':'春節','2026-02-19':'春節','2026-02-20':'小年夜補假',
+'2026-02-27':'和平補假','2026-02-28':'和平紀念日','2026-04-03':'兒童補假','2026-04-04':'兒童節','2026-04-05':'清明節','2026-04-06':'清明補假',
+'2026-05-01':'勞動節','2026-06-19':'端午節','2026-09-25':'中秋節','2026-09-28':'教師節',
+'2026-10-09':'國慶補假','2026-10-10':'國慶日','2026-10-25':'光復節','2026-10-26':'光復補假','2026-12-25':'行憲紀念日',
+'2027-01-01':'元旦','2027-02-04':'小年夜','2027-02-05':'除夕','2027-02-06':'春節','2027-02-07':'春節','2027-02-08':'春節','2027-02-09':'春節補假','2027-02-10':'春節補假',
+'2027-02-28':'和平紀念日','2027-03-01':'和平補假','2027-04-04':'兒童節','2027-04-05':'清明節','2027-04-06':'兒童補假',
+'2027-04-30':'勞動補假','2027-05-01':'勞動節','2027-06-09':'端午節','2027-09-15':'中秋節','2027-09-28':'教師節',
+'2027-10-10':'國慶日','2027-10-11':'國慶補假','2027-10-25':'光復節','2027-12-24':'行憲補假','2027-12-25':'行憲紀念日','2027-12-31':'元旦補假',
+'2028-01-01':'元旦'};
+let HOLIDAYS={...HOL_FALLBACK};
+const holName=k=>HOLIDAYS[k]||'';
+const HOL_LS='personal-trip-holidays-v1';
+let holCache={years:{},tried:{}}; /* years:{2026:{at:抓取時間,hol:{日期:名稱}}}，tried:抓不到的年份上次嘗試時間 */
+const holInflight=new Set();
+function holShortName(desc,k){
+  if(desc==='補假'&&HOL_FALLBACK[k])return HOL_FALLBACK[k]; /* 備用表有寫明是哪個節日的補假就用那個名字 */
+  return {'開國紀念日':'元旦','農曆除夕':'除夕','孔子誕辰紀念日/教師節':'教師節','臺灣光復暨金門古寧頭大捷紀念日':'光復節'}[desc]||desc;
+}
+/* 解析一年的公開假日表：只取 isHoliday 且有名稱的日子（週末本身已用週末色，不重複標假日）。
+   資料不完整就回 null，呼叫端會保留備用表。 */
+function parseHolYear(year,arr){
+  if(!Array.isArray(arr)||arr.length<300)return null;
+  const hol={};
+  for(const x of arr){
+    if(!x||!/^\d{8}$/.test(x.date||'')||+x.date.slice(0,4)!==year)continue;
+    const desc=String(x.description||'').trim();
+    if(x.isHoliday&&desc){const k=x.date.slice(0,4)+'-'+x.date.slice(4,6)+'-'+x.date.slice(6);hol[k]=holShortName(desc,k)}
+  }
+  return Object.keys(hol).length>=5?hol:null;
+}
+/* 抓到的年份整年取代備用表（政府取消某假日也會反映）；沒抓到的年份用備用表。 */
+function applyHolidays(){
+  HOLIDAYS={...HOL_FALLBACK};
+  for(const[y,rec]of Object.entries(holCache.years)){
+    if(!rec||!rec.hol)continue;
+    for(const k of Object.keys(HOLIDAYS))if(k.startsWith(y+'-'))delete HOLIDAYS[k];
+    Object.assign(HOLIDAYS,rec.hol);
+  }
+  const el=$('holinfo');
+  if(el){const ats=Object.values(holCache.years).map(r=>r&&r.at).filter(Boolean);
+    el.textContent=ats.length
+      ?'國定假日表會自動更新（上次更新 '+new Date(Math.max(...ats)).toLocaleDateString('zh-TW')+'），抓不到時用內建假日表，不影響使用。'
+      :'國定假日表會在背景自動更新，抓不到時用內建假日表，不影響使用。'}
+}
+function loadHolidayCache(){
+  try{const j=JSON.parse(localStorage.getItem(HOL_LS)||'null');
+    if(j&&typeof j==='object')holCache={years:j.years||{},tried:j.tried||{}}}catch(e){}
+  applyHolidays();
+}
+function saveHolidayCache(){try{localStorage.setItem(HOL_LS,JSON.stringify(holCache))}catch(e){}}
+async function fetchHolYear(y){
+  const urls=['https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/'+y+'.json',
+              'https://raw.githubusercontent.com/ruyut/TaiwanCalendar/master/data/'+y+'.json'];
+  for(const u of urls){
+    try{
+      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+      const r=await fetch(u,{signal:ctl.signal});clearTimeout(t);
+      if(!r.ok)continue;
+      const hol=parseHolYear(y,await r.json());
+      if(hol)return hol;
+    }catch(e){/* 逾時／斷網／格式不對：換備援來源，都不行就用備用表 */}
+  }
+  return null;
+}
+/* 背景更新指定年份：有快取且未滿 30 天不重抓；還沒公布的年份（抓不到）7 天後再試。
+   全程非同步，不擋畫面；內容真的有變才重繪月曆。 */
+async function ensureHolidays(years,force){
+  const nowMs=Date.now(),todo=[];
+  for(const y of years){
+    if(holInflight.has(y))continue;
+    const rec=holCache.years[y];
+    if(!force&&rec&&nowMs-rec.at<30*864e5)continue;
+    if(!force&&!rec&&holCache.tried[y]&&nowMs-holCache.tried[y]<7*864e5)continue;
+    todo.push(y);
+  }
+  if(!todo.length)return false;
+  todo.forEach(y=>holInflight.add(y));
+  let changed=false,got=false;
+  await Promise.all(todo.map(async y=>{
+    const hol=await fetchHolYear(y);
+    holInflight.delete(y);
+    if(hol){got=true;
+      if(JSON.stringify((holCache.years[y]||{}).hol)!==JSON.stringify(hol))changed=true;
+      holCache.years[y]={at:Date.now(),hol};delete holCache.tried[y];
+    }else holCache.tried[y]=Date.now();
+  }));
+  saveHolidayCache();applyHolidays();
+  if(changed)render();
+  return got;
+}
+const isWkndDow=dow=>dow===0||dow===6;
 const LS='personal-trip-v1',LM='personal-trip-mode',SYNC_LS='personal-trip-sync',CONFLICT_LS='personal-trip-conflict-backup';
 const DEFSET={home:'',company:'',kmrate:7,etc_free:20,etc_rate:1.2,etc_long_km:200,etc_long_rate:0.9,theme:'walnut',displayName:'',favLocs:[],workIn:'08:30',workOut:'17:30'};
 let SET={...DEFSET},trips=[],IMGS={},ETC={};
@@ -878,12 +995,12 @@ function yearCal(dm){
   for(let m=0;m<12;m++){
     const first=new Date(year,m,1),len=new Date(year,m+1,0).getDate();
     let cnt=0,cells='';
-    for(let i=0;i<7;i++)cells+=`<span class="w">${WK[i]}</span>`;
+    for(let i=0;i<7;i++)cells+=`<span class="w${isWkndDow(i)?' wknd':''}">${WK[i]}</span>`;
     for(let i=0;i<first.getDay();i++)cells+='<span></span>';
     for(let d=1;d<=len;d++){
-      const k=year+'-'+pad(m+1)+'-'+pad(d),has=dm[k];if(has)cnt++;
-      const c=(has?(k>today?'f':'t'):'')+(k===today?' now':'')+(k===sel?' sel':'');
-      cells+=`<button type="button" class="d ${c}" data-d="${k}" aria-label="${m+1}月${d}日${has?'，出差：'+esc(has.map(t=>t.loc).join('、')):''}">${d}</button>`;
+      const k=year+'-'+pad(m+1)+'-'+pad(d),has=dm[k],hn=holName(k);if(has)cnt++;
+      const c=(isWkndDow(new Date(year,m,d).getDay())?'wknd ':'')+(hn?'hol ':'')+(has?(k>today?'f':'t'):'')+(k===today?' now':'')+(k===sel?' sel':'');
+      cells+=`<button type="button" class="d ${c}" data-d="${k}" aria-label="${m+1}月${d}日${hn?'，'+esc(hn):''}${has?'，出差：'+esc(has.map(t=>t.loc).join('、')):''}">${d}</button>`;
     }
     h+=`<div class="mo" style="animation-delay:${m*30}ms"><h3>${m+1} 月<i>${cnt?cnt+' 天':''}</i></h3><div class="gr">${cells}</div></div>`;
   }
@@ -894,24 +1011,25 @@ function monthCal(dm){
   const f=new Date(year,month,1),len=new Date(year,month+1,0).getDate(),lastDow=new Date(year,month,len).getDay();
   const s=new Date(year,month,1-f.getDay()-7),e=new Date(year,month,len+(6-lastDow)+7);
   let h='<div class="mg">';
-  for(let i=0;i<7;i++)h+=`<span class="w">${WK[i]}</span>`;
+  for(let i=0;i<7;i++)h+=`<span class="w${isWkndDow(i)?' wknd':''}">${WK[i]}</span>`;
   for(const d=new Date(s);d<=e;d.setDate(d.getDate()+1)){
-    const k=ymd(d),ts=dm[k],out=d.getMonth()!==month;
+    const k=ymd(d),ts=dm[k],out=d.getMonth()!==month,hn=holName(k);
     const tm=ts&&ts.map(t=>t.times[k]).find(x=>x&&(x.in||x.out));
-    const cls=['c',ts?(k>today?'f':'t'):'',out?'out':'',k===today?'now':'',k===sel?'sel':''].join(' ');
+    const cls=['c',isWkndDow(d.getDay())?'wknd':'',hn?'hol':'',ts?(k>today?'f':'t'):'',out?'out':'',k===today?'now':'',k===sel?'sel':''].join(' ');
     const num=d.getDate()===1||(k===ymd(s))?(d.getMonth()+1)+'/'+d.getDate():d.getDate();
     let inner=`<span class="n">${num}</span>`;
+    if(hn)inner+=`<span class="hn">${esc(hn)}</span>`;
     if(ts){inner+=`<span class="l">${esc(ts.map(t=>t.loc).join('、'))}</span>`;
       if(tm)inner+=`<span class="tm">${esc(tm.in||'--:--')}–${esc(tm.out||'--:--')}</span>`;
       else if(k<=today)inner+='<span class="tm miss">未填時間</span>';}
-    h+=`<button type="button" class="${cls}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日${ts?'，出差：'+esc(ts.map(t=>t.loc).join('、')):''}">${inner}</button>`;
+    h+=`<button type="button" class="${cls}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日${hn?'，'+esc(hn):''}${ts?'，出差：'+esc(ts.map(t=>t.loc).join('、')):''}">${inner}</button>`;
   }
   return h+'</div>';
 }
 
 function dayPanel(){
   const ts=trips.filter(t=>t.start<=sel&&t.end>=sel),d=parse(sel);
-  let h=`<h2>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）${sel===today?'<span class="tag">今天</span>':''}</h2>`;
+  let h=`<h2>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）${holName(sel)?'<span class="tag hol">'+esc(holName(sel))+'</span>':''}${sel===today?'<span class="tag">今天</span>':''}</h2>`;
   h+=ts.length?ts.map(t=>{const x=t.times[sel]||{};
     return `<div class="trip"><p class="loc">${esc(t.loc)}</p><p class="sub">${esc(fmt(t.start))}–${esc(fmt(t.end))}，共 ${nDays(t)} 天</p>
     <dl class="wt"><div><dt>出動</dt><dd>${esc(x.in||'—')}</dd></div><div><dt>結束</dt><dd>${esc(x.out||'—')}</dd></div></dl>
@@ -1188,6 +1306,10 @@ $('clearall').onclick=()=>{
   if(!trips.length){toast('目前沒有紀錄',null);return}
   ask('清除全部 '+trips.length+' 筆紀錄和附圖？設定會保留'+(syncOn()?'，清除也會同步到雲端，其他裝置會一起變空':'')+'。清除前建議先匯出備份。','全部清除',()=>{
     trips=[];IMGS={};ETC={};save();render();toast('已清除全部紀錄',null)})};
+$('holrefresh').onclick=async()=>{
+  toast('更新假日表中…',null);
+  const ok=await ensureHolidays([year-1,year,year+1],true);
+  toast(ok?'假日表已更新':'抓不到假日表，先用現有的（內建／快取）',null)};
 
 /* ---------- 列印報表 ---------- */
 function renderPrint(a,z){
@@ -1241,7 +1363,7 @@ addEventListener('beforeprint',()=>{const[a,z]=printRange||period();renderPrint(
 /* ---------- 主畫面操作 ---------- */
 const setMode=m=>{mode=m;try{localStorage.setItem(LM,m)}catch(e){}if(m==='month'){const d=parse(sel);year=d.getFullYear();month=d.getMonth()}render()};
 $('my').onclick=()=>setMode('year');$('mm').onclick=()=>setMode('month');
-const step=n=>{if(mode==='year')year+=n;else{month+=n;if(month<0){month=11;year--}if(month>11){month=0;year++}}render()};
+const step=n=>{if(mode==='year')year+=n;else{month+=n;if(month<0){month=11;year--}if(month>11){month=0;year++}}render();ensureHolidays([year-1,year,year+1])};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('tod').onclick=()=>{year=now.getFullYear();month=now.getMonth();sel=today;render()};
 $('q').oninput=render;
@@ -1253,8 +1375,9 @@ $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=b.dat
   if(matchMedia('(max-width:980px)').matches)$('day').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('cal').onmousemove=e=>{const b=e.target.closest('.d'),tip=$('tip');
   const ts=b?trips.filter(t=>t.start<=b.dataset.d&&t.end>=b.dataset.d):[];
-  if(!ts.length){tip.style.display='none';return}
-  tip.textContent=ts.map(t=>{const x=t.times[b.dataset.d];return t.loc+(x&&(x.in||x.out)?'  '+(x.in||'--:--')+'–'+(x.out||'--:--'):'')}).join('\n');
+  const hn=b?holName(b.dataset.d):'';
+  if(!ts.length&&!hn){tip.style.display='none';return}
+  tip.textContent=(hn?hn+(ts.length?'\n':''):'')+ts.map(t=>{const x=t.times[b.dataset.d];return t.loc+(x&&(x.in||x.out)?'  '+(x.in||'--:--')+'–'+(x.out||'--:--'):'')}).join('\n');
   tip.style.display='block';tip.style.left=Math.min(e.clientX+12,innerWidth-250)+'px';tip.style.top=(e.clientY+14)+'px'};
 $('cal').onmouseleave=()=>{$('tip').style.display='none'};
 document.addEventListener('click',e=>{
@@ -1266,13 +1389,15 @@ function toast(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('toast')
 
 /* ---------- 開頁 ---------- */
 load();
+loadHolidayCache(); /* 先套快取假日表立刻渲染，不等網路 */
 applyPersonal();
 route();
+setTimeout(()=>ensureHolidays([now.getFullYear()-1,now.getFullYear(),now.getFullYear()+1]),600); /* 背景更新假日表，不卡開頁 */
 setSync(syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'pending':'synced'):'local',
   syncOn()?(localUpdatedAt!==(baseUpdatedAt||0)?'有尚未同步的變更，正在同步…':
     (lastSyncAt?'已同步，最後同步 '+fmtSyncTime(lastSyncAt)+'。':'同步已開啟，正在同步…')):'');
 if(syncOn())pullNow('open');
-addEventListener('online',()=>{if(syncOn())pullNow('online')});
+addEventListener('online',()=>{if(syncOn())pullNow('online');ensureHolidays([year-1,year,year+1])});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&syncOn()&&Date.now()-lastPullAt>60000&&$('ev').hidden&&localUpdatedAt===(baseUpdatedAt||0))pullNow('focus')});
 addEventListener('beforeunload',()=>{
