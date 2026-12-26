@@ -316,7 +316,7 @@ td:last-child{white-space:nowrap}
       <div><label for="pwin">預設出動時間</label><input id="pwin" inputmode="numeric" maxlength="5" placeholder="08:30"></div>
       <div><label for="pwout">預設結束時間</label><input id="pwout" inputmode="numeric" maxlength="5" placeholder="17:30"></div>
     </div>
-    <p class="hint">新增出差沒填時間時自動帶入，平日加班也照這個時間算（結束後 30 分鐘晚餐不算加班）；假日有上班整段都算加班。打 0830 會自動變 08:30。</p>
+    <p class="hint">新增出差沒填時間時自動帶入，平日加班也照這個時間算；假日有上班整段都算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。打 0830 會自動變 08:30。</p>
     <label for="pfav">常用地點</label>
     <div class="favrow"><input id="pfav" placeholder="例如 台積電F15P7"><button type="button" class="sm" id="pfavadd">加入</button></div>
     <div class="chips" id="pfavchips"></div>
@@ -451,7 +451,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <p class="hint">公里數自己填：先用下面連結開 Google Maps 查距離，再填回來。同一天跑多個點，地點用 / 分開（例如 F15P7/F18P9），公里填整趟總數。<br>申報費用 =（去程 + 回程公里）× 來回次數 × 每公里金額。ETC 用國道公里按日估計（每天前 20 公里免費，費率可在設定改）。<br><a id="emap" target="_blank" rel="noopener">查去程距離</a>　<a id="emap2" target="_blank" rel="noopener">查回程距離</a></p>
     </div>
     <h3>每日出勤時間</h3>
-    <p class="hint" id="workhint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。平日加班自動算：08:30 前出動算加班；17:30 後要過 18:00 才算（晚餐時間不算）。假日（六日＋國定假日）有上班，整段時間全部算加班。單日加班超過 4 小時會提醒申報。</p>
+    <p class="hint" id="workhint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。平日加班自動算：08:30 前出動、17:30 後結束算加班。假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。</p>
     <div class="wrow whead"><span>日期</span><span>出動</span><span>結束</span></div>
     <div id="etimes"></div>
     <div class="acts" style="margin-top:10px"><button type="button" class="sm" id="fillall">把第一天的時間套用到每一天</button></div>
@@ -662,31 +662,55 @@ const clean=t=>({id:String(t.id),start:String(t.start),end:String(t.end),loc:Str
   const hwbRaw=c.hw_back!=null&&c.hw_back!==''?c.hw_back:a.hw_back;
   return{on:!!c.on,km,kb:c.kb==null||c.kb===''?km:Math.max(0,+c.kb||0),n:Math.max(1,parseInt(c.n)||1),from,to:c.to==='home'||c.to==='company'?c.to:from,
     hw_go:hwg,hw_back:hwbRaw==null||hwbRaw===''?hwg:numOrNull(hwbRaw)}})(t.car)});
-/* 預設上下班時間（個人化設定）；平日加班照這個算，結束後 30 分鐘晚餐不算。
-   假日（週六日＋國定假日含補假）不分段：只要有上班時間，整段上班時間全部算加班，
-   顯示也整段一條。沒填時間＝沒上班，不算。只填一邊時另一邊用預設時間補（跟儲存時自動補齊一致）。 */
+/* 預設上下班時間（個人化設定）；平日加班照這個算（上班前、下班後）。
+   假日（週六日＋國定假日含補假）：只要有上班時間，整段上班時間全部算加班。
+   休息時間不算加班：12:00~13:00 午休、17:30~18:00 晚餐，平日假日都從加班時段裡扣掉，
+   顯示也把休息段切開（例：假日 08:00~17:00 顯示 08:00~12:00/13:00~17:00，共 8 h）。
+   沒填時間＝沒上班，不算。假日只填一邊時另一邊用預設時間補（跟儲存時自動補齊一致）。 */
 const workIn=()=>HM.test(SET.workIn)?SET.workIn:'08:30';
 const workOut=()=>HM.test(SET.workOut)?SET.workOut:'17:30';
 const isHoliday=k=>!!k&&(isWkndDow(parse(k).getDay())||!!holName(k));
-function otMin(x,d){if(!x)return 0;let m=0;const i=HM.test(x.in)?mins(x.in):null,o=HM.test(x.out)?mins(x.out):null;
+const BREAKS=[[720,780],[1050,1080]]; /* 12:00~13:00、17:30~18:00（分鐘） */
+/* 從加班時段切掉休息時間；跨夜時隔天的午休／晚餐也一起切 */
+function cutBreaks(segs){
+  let out=segs;
+  for(const off of[0,1440])for(const[bs,be]of BREAKS){
+    const s=bs+off,e=be+off,nxt=[];
+    for(const[a,b]of out){
+      if(e<=a||s>=b){nxt.push([a,b]);continue}
+      if(a<s)nxt.push([a,s]);
+      if(e<b)nxt.push([e,b]);
+    }
+    out=nxt;
+  }
+  return out.filter(([a,b])=>b>a);
+}
+/* 當天加班時段（分鐘，跨夜結束時間超過 1440），已扣休息時間；時數和顯示都用這一份 */
+function otSegs(x,d){
+  if(!x)return[];
+  const i=HM.test(x.in)?mins(x.in):null,o=HM.test(x.out)?mins(x.out):null;
+  let segs=[];
   if(isHoliday(d)){
-    if(i==null&&o==null)return 0;
+    if(i==null&&o==null)return[];
     const a=i==null?mins(workIn()):i;let b=o==null?mins(workOut()):o;
     if(b<=a)b+=1440;
-    return b-a}
-  const w0=mins(workIn()),w1=mins(workOut());
-  if(i!=null&&i<w0)m+=w0-i;
-  if(o!=null){const oo=(i!=null&&o<=i)?o+1440:o;if(oo>w1+30)m+=oo-w1-30}
-  return m}
+    segs=[[a,b]];
+  }else{
+    const w0=mins(workIn()),w1=mins(workOut());
+    if(i!=null&&i<w0)segs.push([i,w0]);
+    if(o!=null){const oo=(i!=null&&o<=i)?o+1440:o;if(oo>w1)segs.push([w1,oo])}
+  }
+  return cutBreaks(segs);
+}
+const otMin=(x,d)=>otSegs(x,d).reduce((s,[a,b])=>s+b-a,0);
 const otTrip=t=>spanDays(t).reduce((s,d)=>s+otMin(t.times[d],d),0);
-function otRange(x,d){if(!x)return '';const r=[],i=HM.test(x.in)?x.in:'',o=HM.test(x.out)?x.out:'';
-  if(isHoliday(d)){
-    if(!i&&!o)return '';
-    const a=i||workIn(),b=o||workOut();
-    return a+'~'+b+'（假日'+(mins(b)<=mins(a)?'，隔日':'')+'）'}
-  if(i&&mins(i)<mins(workIn()))r.push(i+'~'+workIn());
-  if(o){const ov=!!i&&o<=i;if(ov||mins(o)>mins(workOut())+30)r.push(workOut()+'~'+o+(ov?'（隔日）':''))}
-  return r.join('/')}
+const hm=m=>pad(Math.floor(m%1440/60))+':'+pad(m%60);
+function otRange(x,d){
+  const segs=otSegs(x,d);if(!segs.length)return'';
+  const s=segs.map(([a,b])=>hm(a)+'~'+hm(b)).join('/');
+  const ov=segs.some(([,b])=>b>=1440);
+  return s+(isHoliday(d)?'（假日'+(ov?'，隔日':'')+'）':(ov?'（隔日）':''));
+}
 const otList=t=>spanDays(t).map(d=>{const s=otRange(t.times[d],d);return s?{d,s,h:otMin(t.times[d],d)/60}:null}).filter(Boolean);
 const carKm=c=>c&&c.on?Math.round((c.km+c.kb)*c.n*10)/10:0;
 const rate=()=>{const r=+SET.kmrate;return isNaN(r)?7:r};
@@ -1163,12 +1187,11 @@ function applyPersonal(){
   document.title=title;
   for(const b of document.querySelectorAll('#themes [data-theme]'))
     b.setAttribute('aria-pressed',b.dataset.theme===th);
-  const din=workIn(),dout=workOut(),dm=mins(dout)+30;
-  const dinner=pad(Math.floor(dm/60)%24)+':'+pad(dm%60);
+  const din=workIn(),dout=workOut();
   if($('workhint'))$('workhint').textContent=
     '每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。'
-    +'沒加班就空著直接儲存，會自動寫入 '+din+'、'+dout+'。平日加班自動算：'+din+' 前出動算加班；'
-    +dout+' 後要過 '+dinner+' 才算（晚餐時間不算）。假日（六日＋國定假日）有上班，整段時間全部算加班。單日加班超過 4 小時會提醒申報。';
+    +'沒加班就空著直接儲存，會自動寫入 '+din+'、'+dout+'。平日加班自動算：'+din+' 前出動、'+dout+' 後結束算加班。'
+    +'假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。';
   renderFavChips();
 }
 function renderFavChips(){
