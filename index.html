@@ -59,6 +59,7 @@ transition:background-color .45s ease,color .35s ease,border-color .45s ease}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips:empty{display:none}
 .chip{min-height:38px;padding:0 14px;border-radius:99px;font-size:14px}
+.chip.on{background:var(--ora);color:#fff;border-color:var(--ora)}
 .favchip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:99px;padding:3px 5px 3px 13px;font-size:14px;background:var(--bg)}
 .favchip button{min-height:30px;width:30px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--danger);font-size:15px;line-height:1}
 .favrow{display:flex;gap:8px}.favrow input{flex:1}.favrow button{flex:none}
@@ -322,7 +323,7 @@ td:last-child{white-space:nowrap}
     <label for="pfav">常用地點</label>
     <div class="favrow"><input id="pfav" placeholder="例如 台積電F15P7"><button type="button" class="sm" id="pfavadd">加入</button></div>
     <div class="chips" id="pfavchips"></div>
-    <p class="hint">加入後，新增／編輯出差的地點欄位下面會出現快速按鈕，點一下就填好；打字時也會自動完成。</p>
+    <p class="hint">加入後，新增／編輯出差的地點欄位下面會出現快速按鈕，可以複選多個地點，再點一次取消；打字時也會自動完成。</p>
     <div class="acts"><button type="button" class="pri" id="psave">儲存個人化設定</button></div>
     <p class="hint">配色和常用地點點了就生效；名字和預設時間按儲存。這些都存在你自己的設定裡，開了同步會跟著你的帳號走，不影響同事。</p>
   </div>
@@ -1243,8 +1244,9 @@ function renderFavChips(){
   const favs=favLocsOf();
   if($('pfavchips'))$('pfavchips').innerHTML=favs.map((v,i)=>
     `<span class="favchip">${esc(v)}<button type="button" data-favrm="${i}" aria-label="移除常用地點 ${esc(v)}">✕</button></span>`).join('');
+  const cur=($('el')?$('el').value:'').split('/').map(x=>x.trim()).filter(Boolean);
   if($('efavchips'))$('efavchips').innerHTML=favs.map(v=>
-    `<button type="button" class="chip" data-fav="${esc(v)}">${esc(v)}</button>`).join('');
+    `<button type="button" class="chip${cur.includes(v)?' on':''}" data-fav="${esc(v)}" aria-pressed="${cur.includes(v)}">${esc(v)}</button>`).join('');
 }
 $('themes').onclick=e=>{const b=e.target.closest('[data-theme]');if(!b)return;
   SET.theme=b.dataset.theme;applyPersonal();save();
@@ -1268,7 +1270,11 @@ $('pfavchips').onclick=e=>{const b=e.target.closest('[data-favrm]');if(!b)return
   const favs=favLocsOf();favs.splice(+b.dataset.favrm,1);SET.favLocs=favs;
   applyPersonal();save();render();toast('已移除常用地點',null)};
 $('efavchips').onclick=e=>{const b=e.target.closest('[data-fav]');if(!b)return;
-  $('el').value=b.dataset.fav;carUI()};
+  const v=b.dataset.fav;
+  let cur=$('el').value.split('/').map(x=>x.trim()).filter(Boolean);
+  cur=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];
+  $('el').value=cur.join('/');renderFavChips();carUI()};
+$('el').addEventListener('input',renderFavChips);
 
 /* ---------- 設定 ---------- */
 function fillSet(){$('pname').value=SET.displayName||'';$('pwin').value=workIn();$('pwout').value=workOut();applyPersonal();$('shome').value=SET.home||'';$('scomp').value=SET.company||'';$('srate').value=SET.kmrate??7;$('efr').value=SET.etc_free??20;$('ert').value=SET.etc_rate??1.2;$('elr').value=SET.etc_long_rate??0.9;$('elk').value=SET.etc_long_km??200;$('elkm2').textContent=SET.etc_long_km??200;storeInfo()}
