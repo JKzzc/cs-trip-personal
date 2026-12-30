@@ -59,7 +59,6 @@ transition:background-color .45s ease,color .35s ease,border-color .45s ease}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chips:empty{display:none}
 .chip{min-height:38px;padding:0 14px;border-radius:99px;font-size:14px}
-.chip.on{background:var(--ora);color:#fff;border-color:var(--ora)}
 .favchip{display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:99px;padding:3px 5px 3px 13px;font-size:14px;background:var(--bg)}
 .favchip button{min-height:30px;width:30px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--danger);font-size:15px;line-height:1}
 .favrow{display:flex;gap:8px}.favrow input{flex:1}.favrow button{flex:none}
@@ -118,7 +117,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .seg{display:flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;min-width:56px;min-height:44px}
+.seg button{border:0;border-radius:0;min-width:56px;min-height:44px;white-space:nowrap}
+@media(max-width:600px){#flt button{min-width:0;padding:0 10px}}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ttl{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
 .tabs{display:flex;gap:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);padding:4px;border-radius:12px;flex-wrap:wrap}
@@ -260,8 +260,8 @@ td.nt{white-space:pre-line}
 .ck.todo{color:var(--brown);font-weight:600}
 .ck small{color:var(--mute);font-weight:400}
 .otr b.ex{display:block;color:var(--brown)}
-.otr b.ot46{display:block;color:var(--danger);font-weight:700}
-.ot46{color:var(--danger);font-weight:700}
+.otr b.cap{display:block;color:var(--danger);font-weight:700}
+.otr div.over46{background:color-mix(in srgb,var(--danger) 14%,transparent);border-radius:6px;padding:2px 6px;margin:2px 0}
 .otr,.mz{font-size:13px;margin:-4px 0 6px 26px;font-variant-numeric:tabular-nums;white-space:normal}
 .mz{color:var(--mute);white-space:normal}
 .mz b{color:var(--brown)}
@@ -272,9 +272,11 @@ td:last-child{white-space:nowrap}
 @media(max-width:900px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
 <section class="band" id="lv" hidden><div class="wrap">
-  <div class="lh"><h2 id="ltitle">出差明細</h2><div class="seg" id="cflt" role="group" aria-label="台積電篩選"><button type="button" data-cf="all">全部</button><button type="button" data-cf="tsmc">台積電</button><button type="button" data-cf="other">非台積電</button></div><div class="seg" id="flt" role="group" aria-label="篩選"><button type="button" data-f="all">全部</button><button type="button" data-f="ot">有加班</button><button type="button" data-f="ottodo">加班未報</button></div><input type="search" id="q" placeholder="搜尋地點、備註" aria-label="搜尋"></div>
+  <div class="lh"><h2 id="ltitle">出差明細</h2><div class="seg" id="cflt" role="group" aria-label="台積電篩選"><button type="button" data-cf="all">全部</button><button type="button" data-cf="tsmc">台積電</button><button type="button" data-cf="other">非台積電</button></div><div class="seg" id="flt" role="group" aria-label="篩選"><button type="button" data-f="all">全部</button><button type="button" data-f="ot">有加班</button><button type="button" data-f="ottodo">加班未報</button><button type="button" data-f="exp">費用未申請</button></div><input type="search" id="q" placeholder="搜尋地點、備註" aria-label="搜尋"></div>
   <p id="csum" style="margin:0 0 12px;font-size:15px" hidden></p>
+  <p id="expsum" style="margin:0 0 12px;font-size:15px" hidden></p>
   <p id="otsum" style="margin:0 0 12px;font-size:15px" hidden></p>
+  <p id="otcap" style="margin:0 0 12px;font-size:15px" hidden></p>
   <p id="carsum" style="margin:0 0 12px;font-size:15px" hidden></p>
   <div class="scroll"><table class="stack"><thead><tr><th>日期</th><th class="n">天數</th><th>地點／廠區</th><th>出動時間</th><th>單據</th><th>備註</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <p class="empty" id="lempty" hidden></p>
@@ -288,7 +290,7 @@ td:last-child{white-space:nowrap}
     <h3 style="margin-top:0">列印／存 PDF</h3>
     <label for="pdfa" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">從</label><input type="date" id="pdfa" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
     <label for="pdfz" style="display:block;font-size:14px;font-weight:600;margin:10px 0 4px">到</label><input type="date" id="pdfz" style="width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)">
-    <p class="note">會產生一份申報用報表：每筆列日期、地點、出勤時間、公里、里程金額、ETC、備註和附圖，最後有合計。報表會跟著明細目前的台積電／非台積電篩選，只列篩選到的紀錄；每月累計超過 46 小時的部分會紅字標「第 46 小時起」（依全部紀錄累計）。用瀏覽器列印功能存成 PDF 或印出來。</p>
+    <p class="note">會產生一份申報用報表：每筆列日期、地點、出勤時間、公里、里程金額、ETC、備註和附圖，最後有合計。報表會跟著明細目前的台積電／非台積電篩選，只列篩選到的紀錄。用瀏覽器列印功能存成 PDF 或印出來。</p>
     <div class="acts"><button type="button" class="pri" id="pdfgo">產生報表</button><button value="no">取消</button></div>
   </form></dialog>
 </div></section>
@@ -319,11 +321,11 @@ td:last-child{white-space:nowrap}
       <div><label for="pwin">預設出動時間</label><input id="pwin" inputmode="numeric" maxlength="5" placeholder="08:30"></div>
       <div><label for="pwout">預設結束時間</label><input id="pwout" inputmode="numeric" maxlength="5" placeholder="17:30"></div>
     </div>
-    <p class="hint">新增出差沒填時間時自動帶入，平日加班也照這個時間算；假日有上班整段都算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。打 0830 會自動變 08:30。加班照時間順序累計、每月 1 號重新算，超過 46 小時的部分紅字標「第 46 小時起」。</p>
+    <p class="hint">新增出差沒填時間時自動帶入，平日加班也照這個時間算；假日有上班整段都算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。每月加班從 1 號重新累計，照日期、時段順序，累計滿 46 小時之後的部分會在明細標示。打 0830 會自動變 08:30。</p>
     <label for="pfav">常用地點</label>
     <div class="favrow"><input id="pfav" placeholder="例如 台積電F15P7"><button type="button" class="sm" id="pfavadd">加入</button></div>
     <div class="chips" id="pfavchips"></div>
-    <p class="hint">加入後，新增／編輯出差的地點欄位下面會出現快速按鈕，可以複選多個地點，再點一次取消；打字時也會自動完成。</p>
+    <p class="hint">加入後，新增／編輯出差的地點欄位下面會出現快速按鈕，點一下就填好；打字時也會自動完成。</p>
     <div class="acts"><button type="button" class="pri" id="psave">儲存個人化設定</button></div>
     <p class="hint">配色和常用地點點了就生效；名字和預設時間按儲存。這些都存在你自己的設定裡，開了同步會跟著你的帳號走，不影響同事。</p>
   </div>
@@ -454,7 +456,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
       <p class="hint">公里數自己填：先用下面連結開 Google Maps 查距離，再填回來。同一天跑多個點，地點用 / 分開（例如 F15P7/F18P9），公里填整趟總數。<br>申報費用 =（去程 + 回程公里）× 來回次數 × 每公里金額。ETC 用國道公里按日估計（每天前 20 公里免費，費率可在設定改）。<br><a id="emap" target="_blank" rel="noopener">查去程距離</a>　<a id="emap2" target="_blank" rel="noopener">查回程距離</a></p>
     </div>
     <h3>每日出勤時間</h3>
-    <p class="hint" id="workhint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。平日加班自動算：08:30 前出動、17:30 後結束算加班。假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。加班照時間順序累計、每月 1 號重新算，累計超過 46 小時的部分會紅字標「第 46 小時起」並寫出起訖時間。</p>
+    <p class="hint" id="workhint">每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。沒加班就空著直接儲存，會自動寫入 08:30、17:30。平日加班自動算：08:30 前出動、17:30 後結束算加班。假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。每月加班從 1 號重新累計，照日期、時段順序，累計滿 46 小時之後的部分會在明細標示。</p>
     <div class="wrow whead"><span>日期</span><span>出動</span><span>結束</span></div>
     <div id="etimes"></div>
     <div class="acts" style="margin-top:10px"><button type="button" class="sm" id="fillall">把第一天的時間套用到每一天</button></div>
@@ -483,7 +485,6 @@ dialog::backdrop{background:#0006}
 #pv .pimgs img{max-width:48%;max-height:420px;border:1px solid #999;border-radius:4px}
 #pv .tot{margin-top:18px;break-inside:avoid}
 #pv .tot h3{font-size:19px;margin:0 0 8px}
-#pv .ot46{color:#b00020;font-weight:700}
 .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 @media print{
   body{padding:0;background:#fff}
@@ -649,7 +650,7 @@ function listRows(){
   const P=period(),q=($('q')?$('q').value:'').trim().toLowerCase();
   return sorted().filter(t=>inP(t,P)).filter(custOk)
     .filter(t=>!q||[t.loc,t.cust,t.note,t.type].join(' ').toLowerCase().includes(q))
-    .filter(t=>flt==='all'||(otTrip(t)>0&&(flt==='ot'||!t.forms.ot)));
+    .filter(t=>flt==='all'||(flt==='exp'?(!t.forms.expense&&t.start<=today):(otTrip(t)>0&&(flt==='ot'||!t.forms.ot))));
 }
 const money=n=>'NT$'+Math.round(n).toLocaleString('zh-TW');
 const mins=s=>+s.slice(0,2)*60+ +s.slice(3);
@@ -659,7 +660,7 @@ function period(){if(mode==='year')return[year+'-01-01',year+'-12-31'];const p=y
 const inP=(t,[a,b])=>t.start<=b&&t.end>=a;
 function cleanTimes(o){const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o)){if(!/^\d{4}-\d\d-\d\d$/.test(k)||!v)continue;const i=HM.test(v.in)?v.in:'',u=HM.test(v.out)?v.out:'';if(i||u)r[k]={in:i,out:u}}return r}
 const numOrNull=v=>(v==null||v===''||isNaN(+v))?null:Math.max(0,+v);
-const clean=t=>({id:String(t.id),start:String(t.start),end:String(t.end),loc:String(t.loc||''),cust:String(t.cust||''),type:String(t.type||'其他'),cost:+t.cost||0,note:String(t.note||''),times:cleanTimes(t.times),forms:{trip:!!(t.forms&&t.forms.trip),ot:!!(t.forms&&t.forms.ot),car:!!(t.forms&&t.forms.car)},car:(c=>{c=c||{};const km=Math.max(0,+c.km||0),from=c.from==='home'?'home':'company';
+const clean=t=>({id:String(t.id),start:String(t.start),end:String(t.end),loc:String(t.loc||''),cust:String(t.cust||''),type:String(t.type||'其他'),cost:+t.cost||0,note:String(t.note||''),times:cleanTimes(t.times),forms:{trip:!!(t.forms&&t.forms.trip),ot:!!(t.forms&&t.forms.ot),car:!!(t.forms&&t.forms.car),expense:!!(t.forms&&t.forms.expense)},car:(c=>{c=c||{};const km=Math.max(0,+c.km||0),from=c.from==='home'?'home':'company';
   /* 相容舊版：國道公里可能在 auto.hw_go/hw_back 裡 */
   const a=c.auto&&typeof c.auto==='object'?c.auto:{};
   const hwg=numOrNull(c.hw_go!=null&&c.hw_go!==''?c.hw_go:a.hw_go);
@@ -715,47 +716,51 @@ function otRange(x,d){
   const ov=segs.some(([,b])=>b>=1440);
   return s+(isHoliday(d)?'（假日'+(ov?'，隔日':'')+'）':(ov?'（隔日）':''));
 }
-const otList=t=>spanDays(t).map(d=>{const s=otRange(t.times[d],d);return s?{d,s,h:otMin(t.times[d],d)/60}:null}).filter(Boolean);
-/* 每月第 46 小時起標示：加班照時間順序報、每月 1 號重新計算。
-   以「全部紀錄」累計（不受台積電／搜尋／期間篩選影響），依日期與當天加班時段先後排序；
-   累計剛好 46 小時不標，超過 46 小時的那部分才標，精確到跨過的那一刻（例：累計到
-   15:00 剛好滿 46 小時、加班到 17:00，就標「第 46 小時起：15:00~17:00（2 h）」）。
-   跨月的一趟依各天所屬月份分別累計；跨夜跨到次月 1 號凌晨的部分拆到次月累計。
-   byDay 以加班所屬那天（明細／CSV／列印用）為 key，byActual 以實際日期（月曆當天）為 key，
-   totals 是各月加班總分鐘數。資料格式不動，舊紀錄直接照這個算。 */
-const OT46_MIN=46*60;
-function ot46Calc(){
+const otList=(t,marks)=>spanDays(t).map(d=>{const s=otRange(t.times[d],d);if(!s)return null;
+  const info=marks?marks.byKey.get(t.id+'|'+d):null;
+  return{d,s,h:otMin(t.times[d],d)/60,mark:info?otMarkText(info):'',over:info?info.overMin/60:0}}).filter(Boolean);
+/* 每月加班累計標示：每月 1 號重新累計，照日期、時段開始時間順序排（同日時段早的先算），
+   用全部紀錄算，不受台積電／搜尋等篩選影響。累計滿 46 h 之後的部分標出來：
+   跨過的那一段標出自幾點起超過，之後的每一段都標。跨夜時段算在出勤那一天的月份。
+   剛好滿 46 h 也標一句提醒（再加班就超過）。 */
+const OT_CAP_MIN=46*60;
+function otMarks(){
   const entries=[];
-  for(const t of trips)for(const d of spanDays(t))for(const[a,b]of otSegs(t.times[d],d)){
-    const nd=ymd(new Date(parse(d).getTime()+864e5));
-    const parts=(a<1440&&b>1440&&nd.slice(0,7)!==d.slice(0,7))?[[a,1440],[1440,b]]:[[a,b]];
-    for(const[x,y]of parts)entries.push({id:t.id,d,a:x,b:y,month:(x>=1440?nd:d).slice(0,7),actual:x>=1440?nd:d,abs:parse(d).getTime()/60000+x});
-  }
-  entries.sort((p,q)=>p.abs-q.abs||String(p.id).localeCompare(String(q.id)));
-  const byDay={},byActual={},totals={},cum={};
+  for(const t of trips)for(const d of spanDays(t))
+    otSegs(t.times[d],d).forEach(([a,b],i)=>entries.push({t,d,a,b,i}));
+  entries.sort((p,q)=>p.d.localeCompare(q.d)||p.a-q.a||p.t.start.localeCompare(q.t.start)
+    ||String(p.t.id).localeCompare(String(q.t.id))||p.i-q.i);
+  const cum={},byKey=new Map(),months=new Map();
   for(const e of entries){
-    const c=cum[e.month]||0,len=e.b-e.a;
-    if(c+len>OT46_MIN){
-      const seg={a:e.a+Math.max(0,OT46_MIN-c),b:e.b,month:e.month};
-      (byDay[e.id+'|'+e.d]=byDay[e.id+'|'+e.d]||[]).push(seg);
-      (byActual[e.id+'|'+e.actual]=byActual[e.id+'|'+e.actual]||[]).push(seg);
-    }
-    cum[e.month]=c+len;totals[e.month]=cum[e.month];
+    const mk=e.d.slice(0,7),before=cum[mk]||0,dur=e.b-e.a,after=before+dur;
+    const overMin=Math.max(0,after-Math.max(before,OT_CAP_MIN));
+    const crossAt=before<=OT_CAP_MIN&&after>OT_CAP_MIN?e.a+(OT_CAP_MIN-before):null;
+    cum[mk]=after;
+    const key=e.t.id+'|'+e.d;
+    let info=byKey.get(key);
+    if(!info){info={cumBefore:before,cumAfter:after,overMin:0,crossAt:null,dayMin:0};byKey.set(key,info)}
+    info.cumAfter=after;info.overMin+=overMin;info.dayMin+=dur;
+    if(crossAt!=null&&info.crossAt==null)info.crossAt=crossAt;
+    let mo=months.get(mk);
+    if(!mo){mo={mk,totalMin:0,overMin:0,firstOver:null};months.set(mk,mo)}
+    mo.totalMin=after;mo.overMin=Math.max(0,after-OT_CAP_MIN);
+    if(overMin>0&&!mo.firstOver)mo.firstOver={d:e.d,at:crossAt!=null?crossAt:e.a};
   }
-  return{byDay,byActual,totals};
+  return{byKey,months};
 }
-const ot46Segs=(calc,t,d)=>(calc&&calc.byDay[t.id+'|'+d])||[];
-const ot46ActualSegs=(calc,t,d)=>(calc&&calc.byActual[t.id+'|'+d])||[];
-const ot46Text=segs=>segs.map(s=>hm(s.a)+'~'+hm(s.b)+(s.a>=1440||s.b>=1440?'（隔日）':'')+'（'+hfmt((s.b-s.a)/60)+'）').join('、');
-const ot46TripMin=(calc,t)=>spanDays(t).reduce((s,d)=>s+ot46Segs(calc,t,d).reduce((x,g)=>x+g.b-g.a,0),0);
-const ot46TripText=(calc,t)=>spanDays(t).map(d=>{const s=ot46Segs(calc,t,d);return s.length?fmt(d)+' '+ot46Text(s):''}).filter(Boolean).join('；');
-/* 期間內各月超過 46 小時的提醒文字（依全部紀錄累計）；from/to 是 YYYY-MM-DD */
-function ot46MonthNotes(calc,from,to){
-  const a=from.slice(0,7),b=to.slice(0,7);
-  return Object.keys(calc.totals).filter(m=>m>=a&&m<=b&&calc.totals[m]>OT46_MIN).sort()
-    .map(m=>({month:m,total:calc.totals[m],over:calc.totals[m]-OT46_MIN,
-      text:(+m.slice(0,4))+' 年 '+(+m.slice(5))+' 月加班累計 '+hfmt(calc.totals[m]/60)+'，已超過 46 小時，多 '+hfmt((calc.totals[m]-OT46_MIN)/60)+'（第 46 小時起，依全部紀錄、每月 1 號起算）'}));
+function otMarkText(info){
+  if(!info)return'';
+  if(!info.overMin)return info.cumAfter===OT_CAP_MIN?'本月累計剛好滿 46 h，再加班就超過':'';
+  if(info.crossAt!=null)return'本月累計滿 46 h，自 '+hm(info.crossAt)+(info.crossAt>=1440?'（隔日）':'')
+    +' 起超過 46 h，本日超過 '+hfmt(info.overMin/60);
+  if(info.cumBefore>=OT_CAP_MIN)return'本月累計已'+(info.cumBefore>OT_CAP_MIN?'超過':'滿')
+    +' 46 h，本日 '+hfmt(info.dayMin/60)+' 都在 46 h 後';
+  return'本月累計已超過 46 h，本日有 '+hfmt(info.overMin/60)+' 在 46 h 後';
 }
+const otCapMonths=(marks,mks)=>mks.map(mk=>marks.months.get(mk)).filter(m=>m&&m.overMin>0);
+const otCapText=m=>m.mk.slice(0,4)+' 年 '+(+m.mk.slice(5))+' 月累計 '+hfmt(m.totalMin/60)
+  +'，超過 46 h 共 '+hfmt(m.overMin/60)
+  +(m.firstOver?'，自 '+fmt(m.firstOver.d)+' '+hm(m.firstOver.at)+(m.firstOver.at>=1440?'（隔日）':'')+' 起超過':'');
 const carKm=c=>c&&c.on?Math.round((c.km+c.kb)*c.n*10)/10:0;
 const rate=()=>{const r=+SET.kmrate;return isNaN(r)?7:r};
 const place=p=>p==='home'?SET.home:SET.company;
@@ -1040,14 +1045,15 @@ function render(){
   <div><h2>${year} 每月出差天數</h2>${byM.map((v,i)=>`<div class="bar"><span class="k">${i+1} 月</span><span class="tr"><span class="fl" style="width:${v/mx*100}%"></span></span><span class="v">${v} 天</span></div>`).join('')}</div>
   <div><h2>依地點／廠區</h2>${rank(agg('loc'))}</div>`;
   const P=period(),q=$('q').value.trim().toLowerCase();
-  const rows=listRows(),o46=ot46Calc();
+  const rows=listRows(),marks=otMarks();
   $('ltitle').textContent=(mode==='year'?year+' 年':year+' 年 '+(month+1)+' 月')+'出差明細';
   $('tb').innerHTML=rows.map(t=>{
     const sd=spanDays(t),f=sd.filter(d=>done(t.times[d])).length,lack=sd.filter(d=>d<=today).some(d=>!done(t.times[d]));
     return `<tr class="${t.end>=today?'up':''}"><td class="dt">${esc(fmt(t.start))}${t.end!==t.start?' – '+esc(fmt(t.end)):''}${t.start.slice(0,4)!==t.end.slice(0,4)?' <span class="tag">跨年</span>':''}</td><td class="n">${nDays(t)}</td><td>${esc(t.loc)} ${whoTag(t)}</td><td><span class="${lack?'miss':''}">${f}/${sd.length} 天已填</span></td><td>${(()=>{const st=t.start<=today,ot=otTrip(t);
       let c=`<label class="ck ${st&&!t.forms.trip?'todo':''}"><input type="checkbox" data-c="trip" data-id="${esc(t.id)}" ${t.forms.trip?'checked':''}>出差單</label>`;
-      if(ot)c+=`<label class="ck ${st&&!t.forms.ot?'todo':''}"><input type="checkbox" data-c="ot" data-id="${esc(t.id)}" ${t.forms.ot?'checked':''}>加班單 <small>共 ${hfmt(ot/60)}</small></label><div class="otr">${otList(t).map(o=>`<div>${esc(fmt(o.d))}　${esc(o.s)}（${hfmt(o.h)}）${o.h>4?`<b class="ex">單日超過 4 h，多 ${hfmt(o.h-4)} 要申報</b>`:''}${ot46Segs(o46,t,o.d).length?`<b class="ot46">第 46 小時起：${esc(ot46Text(ot46Segs(o46,t,o.d)))}</b>`:''}</div>`).join('')}</div>`;
+      if(ot)c+=`<label class="ck ${st&&!t.forms.ot?'todo':''}"><input type="checkbox" data-c="ot" data-id="${esc(t.id)}" ${t.forms.ot?'checked':''}>加班單 <small>共 ${hfmt(ot/60)}</small></label><div class="otr">${otList(t,marks).map(o=>`<div${o.over>0?' class="over46"':''}>${esc(fmt(o.d))}　${esc(o.s)}（${hfmt(o.h)}）${o.mark?`<b class="cap">⚠ ${esc(o.mark)}</b>`:''}${o.h>4?`<b class="ex">超過 4 h，多 ${hfmt(o.h-4)} 要申報</b>`:''}</div>`).join('')}</div>`;
       if(t.car.on){const km=carKm(t.car);c+=`<label class="ck ${st&&!t.forms.car?'todo':''}"><input type="checkbox" data-c="car" data-id="${esc(t.id)}" ${t.forms.car?'checked':''}>里程申報 <small>${t.car.from==='home'||t.car.to==='home'?(t.car.from==='home'?'家':'公司')+'→現場→'+(t.car.to==='home'?'家':'公司')+'・':''}${km?km+' km・'+money(carFee(t.car)):'還沒有公里數'}</small></label><div class="mz">${esc(carText(t))}</div>`}
+      c+=`<label class="ck ${st&&!t.forms.expense?'todo':''}"><input type="checkbox" data-c="expense" data-id="${esc(t.id)}" ${t.forms.expense?'checked':''}>費用申請</label>`;
       return c})()}</td><td class="nt">${esc(t.note)}${thumbs(t.id,true)}</td><td><button class="sm" data-e="${esc(t.id)}">編輯</button></td></tr>`}).join('');
   $('lempty').hidden=!!rows.length;
   for(const b of $('flt').children)b.setAttribute('aria-pressed',b.dataset.f===flt);
@@ -1059,14 +1065,21 @@ function render(){
      return g.length+' 趟・'+days+' 天・里程＋ETC <b style="color:var(--brown)">'+money(amt)+'</b>'};
    $('csum').hidden=!inPeriod.length;
    $('csum').innerHTML=inPeriod.length?'<span class="tag tsmc">台積電</span> '+grp(true)+'　<span class="tag oth">非台積電</span> '+grp(false):''}
+  {const es=sorted().filter(t=>inP(t,P)&&custOk(t)&&t.start<=today),td=es.filter(t=>!t.forms.expense).length;
+   $('expsum').hidden=!es.length;
+   $('expsum').innerHTML=es.length?'費用申請：這段期間已開始 '+es.length+' 趟，已申請 '+(es.length-td)+' 趟，'+(td?'<b style="color:var(--brown)">還有 '+td+' 趟未申請</b>':'都申請完了'):''}
   {const os=sorted().filter(t=>inP(t,P)&&custOk(t)&&otTrip(t)>0),h=os.reduce((s,t)=>s+otTrip(t),0)/60,td=os.filter(t=>!t.forms.ot).length;
-   const notes=ot46MonthNotes(o46,P[0],P[1]);
-   $('otsum').hidden=!os.length&&!notes.length;
-   $('otsum').innerHTML=(os.length?'這段期間 '+os.length+' 趟有加班，共 '+hfmt(h)+'，'+(td?'<b style="color:var(--brown)">還有 '+td+' 趟加班單沒報</b>':'加班單都報完了'):'')
-     +notes.map(n=>'<span class="ot46" style="display:block">⚠ '+esc(n.text)+'</span>').join('')}
+   $('otsum').hidden=flt==='all'||!os.length;
+   $('otsum').innerHTML=os.length?'這段期間 '+os.length+' 趟有加班，共 '+hfmt(h)+'，'+(td?'<b style="color:var(--brown)">還有 '+td+' 趟加班單沒報</b>':'加班單都報完了'):''}
+  {const mks=mode==='month'?[year+'-'+pad(month+1)]:Array.from({length:12},(_,i)=>year+'-'+pad(i+1));
+   const over=otCapMonths(marks,mks);
+   $('otcap').hidden=!over.length;
+   $('otcap').innerHTML=over.length?'<b style="color:var(--danger)">⚠ 每月累計超過 46 h：</b>'
+     +over.map(m=>esc(otCapText(m))).join('；')
+     +'<span style="color:var(--mute)">（每月 1 號重新累計，照日期、時段順序，用全部紀錄算，不受台積電篩選影響）</span>':''}
   {const cs=rows.filter(t=>t.car.on),km=cs.reduce((s,t)=>s+carKm(t.car),0),fee=cs.reduce((s,t)=>s+carFee(t.car),0),etc=cs.reduce((s,t)=>s+(ETC[t.id]||0),0);
    $('carsum').hidden=!cs.length;$('carsum').innerHTML=cs.length?'自用車 '+cs.length+' 趟，共 '+(Math.round(km*10)/10)+' 公里，可申報 <b style="color:var(--brown)">'+money(fee)+'</b>'+(etc?'，ETC 約 <b style="color:var(--brown)">'+money(etc)+'</b>':''):''}
-  $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':custFlt!=='all'?'這段期間沒有'+(custFlt==='tsmc'?'台積電':'非台積電')+'的紀錄。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
+  $('lempty').textContent=q?'找不到符合「'+$('q').value+'」的紀錄。':(flt==='exp'?'這段期間的費用都申請完了。':flt==='ottodo'?'這段期間的加班單都報完了。':flt==='ot'?'這段期間沒有加班。':custFlt!=='all'?'這段期間沒有'+(custFlt==='tsmc'?'台積電':'非台積電')+'的紀錄。':'這段期間沒有出差紀錄。按「＋ 新增出差」開始記。');
   $('csv2').textContent='下載'+(mode==='year'?year+' 年':(month+1)+' 月')+'出勤時間 CSV';
   $('locs').innerHTML=[...new Set([...favLocsOf(),...trips.map(t=>t.loc).filter(Boolean)])].map(v=>`<option value="${esc(v)}">`).join('');
   storeInfo();
@@ -1110,12 +1123,13 @@ function monthCal(dm){
 }
 
 function dayPanel(){
-  const ts=trips.filter(t=>t.start<=sel&&t.end>=sel),d=parse(sel),o46=ot46Calc();
+  const ts=trips.filter(t=>t.start<=sel&&t.end>=sel),d=parse(sel);
   let h=`<h2>${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）${holName(sel)?'<span class="tag hol">'+esc(holName(sel))+'</span>':''}${sel===today?'<span class="tag">今天</span>':''}</h2>`;
-  h+=ts.length?ts.map(t=>{const x=t.times[sel]||{},s46=ot46ActualSegs(o46,t,sel);
+  const marks=otMarks();
+  h+=ts.length?ts.map(t=>{const x=t.times[sel]||{},info=marks.byKey.get(t.id+'|'+sel),mark=info?otMarkText(info):'';
     return `<div class="trip"><p class="loc">${esc(t.loc)}</p><p class="sub">${esc(fmt(t.start))}–${esc(fmt(t.end))}，共 ${nDays(t)} 天</p>
     <dl class="wt"><div><dt>出動</dt><dd>${esc(x.in||'—')}</dd></div><div><dt>結束</dt><dd>${esc(x.out||'—')}</dd></div></dl>
-    ${(otRange(x,sel)||s46.length)?`<p class="note" style="color:var(--brown);font-weight:600">${otRange(x,sel)?'加班單：'+esc(otRange(x,sel))+'（'+hfmt(otMin(x,sel)/60)+'）':''}${otMin(x,sel)>240?`<br>單日超過 4 h，多 ${hfmt(otMin(x,sel)/60-4)} 要申報`:''}${s46.length?`<br><span class="ot46">第 46 小時起：${esc(ot46Text(s46))}</span>`:''}</p>`:''}${t.car.on?`<p class="note">自用車 ${carKm(t.car)||'—'} km${carKm(t.car)?'，可申報 '+money(carFee(t.car)):''}。${esc(carText(t))}</p>`:''}${t.note?`<p class="note">${esc(t.note)}</p>`:''}${thumbs(t.id,false)}<button class="sm" data-e="${esc(t.id)}" style="margin-top:10px">編輯這趟</button></div>`}).join(''):'<p class="empty">這天沒有出差。</p>';
+    ${otRange(x,sel)?`<p class="note" style="color:var(--brown);font-weight:600">加班單：${esc(otRange(x,sel))}（${hfmt(otMin(x,sel)/60)}）${mark?`<br><span style="color:var(--danger)">⚠ ${esc(mark)}</span>`:''}${otMin(x,sel)>240?`<br>超過 4 h，多 ${hfmt(otMin(x,sel)/60-4)} 要申報`:''}</p>`:''}${t.car.on?`<p class="note">自用車 ${carKm(t.car)||'—'} km${carKm(t.car)?'，可申報 '+money(carFee(t.car)):''}。${esc(carText(t))}</p>`:''}${t.note?`<p class="note">${esc(t.note)}</p>`:''}${thumbs(t.id,false)}<button class="sm" data-e="${esc(t.id)}" style="margin-top:10px">編輯這趟</button></div>`}).join(''):'<p class="empty">這天沒有出差。</p>';
   $('day').innerHTML=h;
 }
 
@@ -1237,16 +1251,16 @@ function applyPersonal(){
   if($('workhint'))$('workhint').textContent=
     '每天的出動、結束時間，公司報出勤用。用 24 小時制，打 0830、1730 就會自動變成 08:30、17:30。'
     +'沒加班就空著直接儲存，會自動寫入 '+din+'、'+dout+'。平日加班自動算：'+din+' 前出動、'+dout+' 後結束算加班。'
-    +'假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。加班照時間順序累計、每月 1 號重新算，累計超過 46 小時的部分會紅字標「第 46 小時起」並寫出起訖時間。';
+    +'假日（六日＋國定假日）有上班，整段時間全部算加班。12:00~13:00 午休、17:30~18:00 晚餐是休息時間，平日假日都不算加班。單日加班超過 4 小時會提醒申報。'
+    +'每月加班從 1 號重新累計，照日期、時段順序，累計滿 46 小時之後的部分會在明細標示。';
   renderFavChips();
 }
 function renderFavChips(){
   const favs=favLocsOf();
   if($('pfavchips'))$('pfavchips').innerHTML=favs.map((v,i)=>
     `<span class="favchip">${esc(v)}<button type="button" data-favrm="${i}" aria-label="移除常用地點 ${esc(v)}">✕</button></span>`).join('');
-  const cur=($('el')?$('el').value:'').split('/').map(x=>x.trim()).filter(Boolean);
   if($('efavchips'))$('efavchips').innerHTML=favs.map(v=>
-    `<button type="button" class="chip${cur.includes(v)?' on':''}" data-fav="${esc(v)}" aria-pressed="${cur.includes(v)}">${esc(v)}</button>`).join('');
+    `<button type="button" class="chip" data-fav="${esc(v)}">${esc(v)}</button>`).join('');
 }
 $('themes').onclick=e=>{const b=e.target.closest('[data-theme]');if(!b)return;
   SET.theme=b.dataset.theme;applyPersonal();save();
@@ -1270,11 +1284,7 @@ $('pfavchips').onclick=e=>{const b=e.target.closest('[data-favrm]');if(!b)return
   const favs=favLocsOf();favs.splice(+b.dataset.favrm,1);SET.favLocs=favs;
   applyPersonal();save();render();toast('已移除常用地點',null)};
 $('efavchips').onclick=e=>{const b=e.target.closest('[data-fav]');if(!b)return;
-  const v=b.dataset.fav;
-  let cur=$('el').value.split('/').map(x=>x.trim()).filter(Boolean);
-  cur=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v];
-  $('el').value=cur.join('/');renderFavChips();carUI()};
-$('el').addEventListener('input',renderFavChips);
+  $('el').value=b.dataset.fav;carUI()};
 
 /* ---------- 設定 ---------- */
 function fillSet(){$('pname').value=SET.displayName||'';$('pwin').value=workIn();$('pwout').value=workOut();applyPersonal();$('shome').value=SET.home||'';$('scomp').value=SET.company||'';$('srate').value=SET.kmrate??7;$('efr').value=SET.etc_free??20;$('ert').value=SET.etc_rate??1.2;$('elr').value=SET.etc_long_rate??0.9;$('elk').value=SET.etc_long_km??200;$('elkm2').textContent=SET.etc_long_km??200;storeInfo()}
@@ -1358,15 +1368,16 @@ function download(name,content,type){
 }
 const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const toCsv=rows=>'\uFEFF'+rows.map(r=>r.map(csvq).join(',')).join('\r\n');
-$('csv1').onclick=()=>{const P=period(),o46=ot46Calc();
-  const rows=[['出發日','回程日','天數','地點','類別','自用車路線','自用車來回公里','里程申報費用','國道公里（來回）','ETC估計','里程申報','出差單','加班時段','加班時數','單日超過4h要申報','第46小時起時段','第46小時起時數','加班單','備註']]
-    .concat(listRows().map(t=>{const ot=otTrip(t),m46=ot46TripMin(o46,t);return[t.start,t.end,nDays(t),t.loc,whoName(t),t.car.on?(t.car.from==='home'?'家裡':'公司')+'→'+(t.car.to==='home'?'家裡':'公司'):'',t.car.on?carKm(t.car):'',t.car.on?carFee(t.car):'',hwFilled(t.car)?hwTotal(t.car):'',t.car.on&&ETC[t.id]!=null?ETC[t.id]:'',t.car.on?(t.forms.car?'已填':'未填'):'',t.forms.trip?'已填':'未填',otList(t).map(o=>fmt(o.d)+' '+o.s).join('；'),ot?Math.round(ot/6)/10:'',(()=>{const e=otList(t).reduce((s,o)=>s+Math.max(0,o.h-4),0);return e?Math.round(e*10)/10:''})(),m46?ot46TripText(o46,t):'',m46?Math.round(m46/60*100)/100:'',ot?(t.forms.ot?'已填':'未填'):'',t.note]}));
+$('csv1').onclick=()=>{const P=period(),marks=otMarks();
+  const rows=[['出發日','回程日','天數','地點','類別','自用車路線','自用車來回公里','里程申報費用','國道公里（來回）','ETC估計','里程申報','出差單','加班時段','加班時數','超過4h要申報','每月累計46h標示','加班單','費用申請','備註']]
+    .concat(listRows().map(t=>{const ot=otTrip(t),ol=otList(t,marks);return[t.start,t.end,nDays(t),t.loc,whoName(t),t.car.on?(t.car.from==='home'?'家裡':'公司')+'→'+(t.car.to==='home'?'家裡':'公司'):'',t.car.on?carKm(t.car):'',t.car.on?carFee(t.car):'',hwFilled(t.car)?hwTotal(t.car):'',t.car.on&&ETC[t.id]!=null?ETC[t.id]:'',t.car.on?(t.forms.car?'已填':'未填'):'',t.forms.trip?'已填':'未填',ol.map(o=>fmt(o.d)+' '+o.s).join('；'),ot?Math.round(ot/6)/10:'',(()=>{const e=ol.reduce((s,o)=>s+Math.max(0,o.h-4),0);return e?Math.round(e*10)/10:''})(),ol.filter(o=>o.mark).map(o=>fmt(o.d)+' '+o.mark).join('；'),ot?(t.forms.ot?'已填':'未填'):'',t.forms.expense?'已申請':'未申請',t.note]}));
   download('出差明細'+custSuffix()+'_'+P[0]+'_'+P[1]+'.csv',toCsv(rows),'text/csv;charset=utf-8');
   toast('已下載'+(custFlt==='all'?'':'（'+(custFlt==='tsmc'?'台積電':'非台積電')+'）')+'出差明細 CSV，可用 Excel 開',null)};
-$('csv2').onclick=()=>{const[a,b]=period(),rows=[],o46=ot46Calc();
-  for(const t of listRows())for(const d of spanDays(t))if(d>=a&&d<=b){const x=t.times[d]||{},s46=ot46Segs(o46,t,d);rows.push([d,WK[parse(d).getDay()],t.loc,whoName(t),x.in||'',x.out||'',otRange(x,d),s46.length?'第 46 小時起：'+ot46Text(s46):''])}
-  rows.sort((p,q)=>p[0].localeCompare(q[0]));
-  download('出勤時間'+custSuffix()+'_'+a+'_'+b+'.csv',toCsv([['日期','星期','地點','類別','出動','結束','加班時段','第46小時起']].concat(rows)),'text/csv;charset=utf-8');
+$('csv2').onclick=()=>{const[a,b]=period(),rows=[],marks=otMarks();
+  for(const t of listRows())for(const d of spanDays(t))if(d>=a&&d<=b){const x=t.times[d]||{},info=marks.byKey.get(t.id+'|'+d),om=otMin(x,d);
+    rows.push([d,WK[parse(d).getDay()],t.loc,whoName(t),x.in||'',x.out||'',otRange(x,d),om?Math.round(om/6)/10:'',info?otMarkText(info):''])}
+  rows.sort((p,q)=>p[0].localeCompare(q[0])||String(p[4]).localeCompare(String(q[4])));
+  download('出勤時間'+custSuffix()+'_'+a+'_'+b+'.csv',toCsv([['日期','星期','地點','類別','出動','結束','加班時段','加班時數','每月累計46h標示']].concat(rows)),'text/csv;charset=utf-8');
   toast('已下載 '+rows.length+' 天'+(custFlt==='all'?'':'（'+(custFlt==='tsmc'?'台積電':'非台積電')+'）')+'出勤時間 CSV',null)};
 $('bkout').onclick=()=>{
   download('個人出差紀錄備份_'+today+'.json',JSON.stringify({app:'personal-trip',v:1,exportedAt:new Date().toISOString(),trips,settings:SET,imgs:IMGS},null,1),'application/json');
@@ -1401,7 +1412,7 @@ $('holrefresh').onclick=async()=>{
 function renderPrint(a,z){
   printRange=[a,z];
   const rows=trips.filter(t=>a<=t.start&&t.start<=z&&custOk(t)).sort((x,y)=>x.start.localeCompare(y.start)||x.id.localeCompare(y.id));
-  const o46=ot46Calc();
+  const marks=otMarks();
   const dstr=s=>{const d=parse(s);return(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）'};
   const tot={km:0,fee:0,etc:0,car:0,days:0};
   const scope=custFlt==='tsmc'?'台積電':custFlt==='other'?'非台積電':'全部';
@@ -1415,9 +1426,8 @@ function renderPrint(a,z){
     const tt=Object.entries(t.times).sort().filter(([,v])=>v.in||v.out)
       .map(([d,v])=>fmt(d)+' '+(v.in||'')+'～'+(v.out||'')).join('、');
     if(tt)h+='<div class="kv"><b>出勤時間</b><span>'+esc(tt)+'</span></div>';
-    const ot=otTrip(t),t46=ot46TripText(o46,t);
-    if(ot)h+='<div class="kv"><b>加班</b><span>'+esc(otList(t).map(o=>fmt(o.d)+' '+o.s+'（'+hfmt(o.h)+'）'+(o.h>4?'，單日超過 4 h 多 '+hfmt(o.h-4)+' 要申報':'')).join('；'))+'，共 '+hfmt(ot/60)
-      +(t46?'<br><span class="ot46">第 46 小時起：'+esc(t46)+'（共 '+hfmt(ot46TripMin(o46,t)/60)+'）</span>':'')+'</span></div>';
+    const ot=otTrip(t);
+    if(ot)h+='<div class="kv"><b>加班</b><span>'+esc(otList(t,marks).map(o=>fmt(o.d)+' '+o.s+'（'+hfmt(o.h)+(o.mark?'；'+o.mark:'')+(o.h>4?'，超過 4 h 多 '+hfmt(o.h-4)+' 要申報':'')+'）').join('；'))+'，共 '+hfmt(ot/60)+'</span></div>';
     if(t.car.on){
       tot.car++;const km=carKm(t.car),fee=carFee(t.car),e=ETC[t.id];
       tot.km+=km;tot.fee+=fee;tot.etc+=e||0;
@@ -1426,7 +1436,7 @@ function renderPrint(a,z){
       h+='<div class="kv"><b>里程金額</b><span>'+money(fee)+'（'+km+' km × '+rate()+' 元）</span></div>';
       h+='<div class="kv"><b>ETC 估計</b><span>'+(hwFilled(t.car)?money(e||0)+'（國道 '+hwTotal(t.car)+' km）':'未填國道公里，未估')+'</span></div>';
     }else h+='<div class="kv"><b>交通</b><span>沒有開自己的車</span></div>';
-    h+='<div class="kv"><b>單據</b><span>出差單 '+(t.forms.trip?'已填':'未填')+(ot?'；加班單 '+(t.forms.ot?'已填':'未填'):'')+(t.car.on?'；里程申報 '+(t.forms.car?'已填':'未填'):'')+'</span></div>';
+    h+='<div class="kv"><b>單據</b><span>出差單 '+(t.forms.trip?'已填':'未填')+(ot?'；加班單 '+(t.forms.ot?'已填':'未填'):'')+(t.car.on?'；里程申報 '+(t.forms.car?'已填':'未填'):'')+'；費用申請 '+(t.forms.expense?'已申請':'未申請')+'</span></div>';
     if(t.note)h+='<div class="kv"><b>備註</b><span style="white-space:pre-line">'+esc(t.note)+'</span></div>';
     const ims=IMGS[t.id]||[];
     if(ims.length)h+='<div class="kv"><b>附圖</b><span>'+ims.length+' 張</span></div><div class="pimgs">'+ims.map(src=>'<img src="'+esc(src)+'" alt="附圖">').join('')+'</div>';
@@ -1438,7 +1448,10 @@ function renderPrint(a,z){
     +'<div class="kv"><b>里程金額</b><span>'+money(tot.fee)+'</span></div>'
     +'<div class="kv"><b>ETC 估計</b><span>'+money(tot.etc)+'</span></div>'
     +'<div class="kv"><b>里程＋ETC</b><span>'+money(tot.fee+tot.etc)+'</span></div>'
-    +ot46MonthNotes(o46,a,z).map(n=>'<div class="kv"><b>第 46 小時起</b><span class="ot46">'+esc(n.text)+'</span></div>').join('')
+    +(()=>{const mks=[];for(let d=parse(a.slice(0,7)+'-01');ymd(d).slice(0,7)<=z.slice(0,7);d.setMonth(d.getMonth()+1))mks.push(ymd(d).slice(0,7));
+      const over=otCapMonths(marks,mks);
+      return over.length?'<div class="kv"><b>加班累計</b><span>'+esc(over.map(otCapText).join('；'))
+        +'（每月 1 號重新累計，照日期、時段順序，用全部紀錄算，不受台積電篩選影響）</span></div>':''})()
     +'</div>';
   $('psheet').innerHTML=h;
 }
@@ -1460,7 +1473,7 @@ $('q').oninput=render;
 $('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(b){flt=b.dataset.f;render()}};
 $('cflt').onclick=e=>{const b=e.target.closest('[data-cf]');if(b){custFlt=b.dataset.cf;render()}};
 $('tb').onchange=e=>{const c=e.target.closest('input[data-c]');if(!c)return;const t=trips.find(x=>x.id===c.dataset.id);if(!t)return;
-  put(clean({...t,forms:{...t.forms,[c.dataset.c]:c.checked}}));toast(({ot:'加班單',trip:'出差單',car:'里程申報'}[c.dataset.c])+(c.checked?'已勾選':'已取消勾選'),null)};
+  put(clean({...t,forms:{...t.forms,[c.dataset.c]:c.checked}}));toast(({ot:'加班單',trip:'出差單',car:'里程申報',expense:'費用申請'}[c.dataset.c])+(c.checked?'已勾選':'已取消勾選'),null)};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=b.dataset.d;render();
   if(matchMedia('(max-width:980px)').matches)$('day').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('cal').onmousemove=e=>{const b=e.target.closest('.d'),tip=$('tip');
